@@ -15,7 +15,7 @@
 
 - The validator does not prove semantic fidelity or complete coverage between exact anchors.
 - No license was selected automatically; repository reuse terms remain for the owner to decide.
-- Golden examples are not included yet; they should be added only after selecting a suitable public-domain or owner-approved source and reviewing the expected outputs.
+- The manual evaluation suite uses original synthetic examples; no copyrighted book text is stored in the repository.
 
 
 ## 0.3.0 — OCR notes and resumable runs
