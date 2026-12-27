@@ -6,11 +6,23 @@ on:
       - "scripts/**"
       - "tests/**"
       - ".github/workflows/validate.yml"
+      - "skills/**"
+      - "prompts/**"
+      - "README.md"
+      - "docs/**"
+      - "CHANGELOG.md"
+      - "VERSION"
   pull_request:
     paths:
       - "scripts/**"
       - "tests/**"
       - ".github/workflows/validate.yml"
+      - "skills/**"
+      - "prompts/**"
+      - "README.md"
+      - "docs/**"
+      - "CHANGELOG.md"
+      - "VERSION"
 
 jobs:
   unit-tests:
