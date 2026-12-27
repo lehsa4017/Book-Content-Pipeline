@@ -70,6 +70,7 @@ Validator وجود سه فایل، جدول خوانای پوشش مرحله ۶�
 - prompts/: pointerهای سازگار برای مسیریابی به نسخه‌های canonical
 - scripts/validate_artifacts.py: اعتبارسنج ساختاری سه خروجی و anchorهای پوشش
 - tests/: آزمون‌های واحد Validator
+- evals/README.md: ارزیابی رفتاری دستی با مثال‌های مصنوعی و بدون متن دارای حق نشر
 - .github/workflows/validate.yml: اجرای خودکار آزمون‌ها
 - docs/PHILOSOPHY_AND_ARCHITECTURE.md: فلسفه و معماری
 - docs/CONFLICTS_AND_DECISIONS.md: تصمیمات طراحی
