@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Structural validator for Book Content Pipeline deliverables.
 
-This checks file presence and exact narration anchors in the Stage 6 JSON
-coverage manifest. It does not prove semantic fidelity or complete coverage
-between anchors.
+Checks required files, ordered narration anchors after removing approved
+execution annotations, and unassigned spoken text between adjacent segments.
+It does not prove semantic fidelity or coverage inside a segment.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 REQUIRED_FILES = (
@@ -19,13 +20,22 @@ REQUIRED_FILES = (
     "03-youtube-seo-publishing.md",
 )
 
+EXECUTION_MARKER_RE = re.compile(
+    r"\[(?:"
+    r"مکث کوتاه|مکث|مکث تأکیدی|پایان بخش|"
+    r"تأکید\s*:\s*[^\]]+|"
+    r"تلفظ\s*:\s*[^\]]+"
+    r")\]"
+)
+
 
 def fail(message: str) -> None:
     raise ValueError(message)
 
 
 def load_manifest(editing_text: str) -> dict:
-    candidates = re.findall(r"```json\s*(.*?)\s*```", editing_text, flags=re.DOTALL)
+    fence = re.escape(chr(96) * 3)
+    candidates = re.findall(fence + r"json\s*(.*?)\s*" + fence, editing_text, flags=re.DOTALL)
     for candidate in candidates:
         try:
             payload = json.loads(candidate)
@@ -35,6 +45,55 @@ def load_manifest(editing_text: str) -> dict:
             return payload
     fail("No valid JSON coverage manifest found in the editing package.")
     raise AssertionError("unreachable")
+
+
+def _fold_char(char: str) -> str:
+    if char in ("ي", "ى"):
+        return "ی"
+    if char == "ك":
+        return "ک"
+    if char == "\u200c":
+        return " "
+    if unicodedata.category(char) in ("Mn", "Me"):
+        return ""
+    return char
+
+
+def normalize_with_offsets(value: str) -> tuple[str, list[int], list[int]]:
+    """Normalize text while retaining source offsets for ordered matching."""
+    without_markers = EXECUTION_MARKER_RE.sub(
+        lambda match: " " * len(match.group()), value
+    )
+    output: list[str] = []
+    starts: list[int] = []
+    ends: list[int] = []
+
+    for index, original_char in enumerate(without_markers):
+        for char in _fold_char(original_char):
+            if char.isspace():
+                if output and output[-1] == " ":
+                    continue
+                output.append(" ")
+            else:
+                output.append(char)
+            starts.append(index)
+            ends.append(index + 1)
+
+    while output and output[0] == " ":
+        output.pop(0)
+        starts.pop(0)
+        ends.pop(0)
+    while output and output[-1] == " ":
+        output.pop()
+        starts.pop()
+        ends.pop()
+
+    return "".join(output), starts, ends
+
+
+def _has_unassigned_words(gap: str) -> bool:
+    """Segment boundaries may contain punctuation/spacing, never spoken words."""
+    return any(char.isalnum() or char == "_" for char in gap)
 
 
 def validate(output_dir: Path) -> list[str]:
@@ -57,9 +116,11 @@ def validate(output_dir: Path) -> list[str]:
     if not isinstance(segments, list) or not segments:
         fail("Coverage manifest 'segments' must be a non-empty array.")
 
+    narration, _, _ = normalize_with_offsets(contents["01-final-narration.md"])
     seen_ids: set[str] = set()
-    narration = contents["01-final-narration.md"]
     cursor = 0
+    previous_end: int | None = None
+
     for index, segment in enumerate(segments, start=1):
         if not isinstance(segment, dict):
             fail(f"Segment {index} must be a JSON object.")
@@ -76,18 +137,41 @@ def validate(output_dir: Path) -> list[str]:
         if not isinstance(end, str) or not end.strip():
             fail(f"Segment {segment_id} has no exact end anchor.")
 
-        start_at = narration.find(start, cursor)
+        normalized_start, _, _ = normalize_with_offsets(start)
+        normalized_end, _, _ = normalize_with_offsets(end)
+        if not normalized_start or not normalized_end:
+            fail(f"Segment {segment_id} has an empty anchor after normalization.")
+
+        start_at = narration.find(normalized_start, cursor)
         if start_at < 0:
             fail(f"Start anchor for {segment_id} is missing or out of order: {start!r}")
-        end_at = narration.find(end, start_at + len(start))
+
+        if previous_end is not None:
+            gap = narration[previous_end:start_at]
+            if _has_unassigned_words(gap):
+                fail(
+                    f"Uncovered narration between segments before {segment_id}; "
+                    "adjacent coverage segments must leave no spoken words unassigned."
+                )
+
+        # Searching from start_at deliberately permits start == end.
+        end_at = narration.find(normalized_end, start_at)
         if end_at < 0:
             fail(f"End anchor for {segment_id} is missing or precedes its start: {end!r}")
-        cursor = end_at + len(end)
+
+        end_exclusive = end_at + len(normalized_end)
+        cursor = end_exclusive
+        previous_end = end_exclusive
+
     messages.append(
-        f"PASS: {len(segments)} unique coverage segments have exact, ordered start/end anchors."
+        f"PASS: {len(segments)} unique coverage segments have normalized, ordered anchors."
     )
     messages.append(
-        "LIMIT: anchor checks do not prove that every word between anchors is semantically covered."
+        "PASS: no unassigned spoken words occur between adjacent coverage segments."
+    )
+    messages.append(
+        "LIMIT: checks do not prove semantic coverage inside a segment or source fidelity; "
+        "human/model review is still required."
     )
     return messages
 
