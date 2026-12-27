@@ -73,7 +73,8 @@ def normalize_text(value: str) -> str:
             else:
                 output.append(char)
 
-    return "".join(output).strip()
+    normalized = "".join(output).strip()
+    return re.sub(r"\\s+([،؛:,.!?؟…])", r"\\1", normalized)
 
 
 def _has_unassigned_words(gap: str) -> bool:
