@@ -1,143 +1,115 @@
 ---
 name: book-content-pipeline
-description: Run the Book Content Pipeline end-to-end on Persian book text or an OCR-derived summary. Produces ready-to-record narration and a practical presenter-led video production package. Optionally creates YouTube SEO and thumbnail assets when explicitly requested.
+description: Run the complete Persian raw-OCR-to-YouTube pipeline. Produces exactly three independent deliverables: human on-camera narration, an editing package, and a YouTube SEO/publishing package.
 ---
 
 # Book Content Pipeline — Orchestrator
 
-## Purpose and output contract
+## قرارداد خروجی
 
-Run stages 1–6 in sequence without asking the user to approve intermediate stages.
+مراحل ۱ تا ۷ را به‌ترتیب و بدون درخواست تأیید میان‌مرحله‌ای اجرا کن. هر اجرا دقیقاً سه خروجی مستقل و سه فایل نهایی دارد:
 
-The default run produces exactly two independent deliverables:
-1. **Final Narration** — complete Persian spoken text, ready for the creator to perform and record on camera.
-2. **Production Package** — a practical Persian plan for the creator's on-camera presentation, recording, supplementary visuals, editing, sound and delivery.
+1. **نریشن نهایی** — متن کامل فارسی که سازنده جلوی دوربین اجرا می‌کند.
+2. **پکیج تدوین** — راهنمای تدوین تصویر و صدای موجود، شامل A-Roll/B-Roll، گرافیک، کات، موسیقی و افکت.
+3. **بسته SEO و انتشار** — عنوان، Thumbnail، توضیحات، کلیدواژه‌ها و سایر اجزای انتشار یوتیوب.
 
-The creator is the on-camera presenter, reads/performs the narration directly to the camera, and records the video personally. Treat this as the default production fact unless the user explicitly changes it for a particular video. Do not default to voiceover-only, animation, a faceless documentary, or a hired presenter.
+این سه خروجی را در سه فایل جداگانه تحویل بده؛ محتوای آن‌ها را در یک سند واحد ادغام نکن. اگر محیط امکان ساخت فایل ندارد، سه سند مستقل با مرزبندی روشن در پاسخ ارائه کن و ادعای ساخت فایل نکن.
 
-Do not produce stage reports, progress reports, separate QA reports, intermediate summaries or commentary. Quality checks are internal. Do not show intermediate stage outputs unless explicitly requested.
+گزارش مرحله‌ها، خلاصه‌های میانی، گزارش QA یا توضیح اضافه تولید نکن. کنترل کیفیت داخلی است. خروجی مراحل ۱ تا ۴ به کاربر نمایش داده نمی‌شوند، مگر صریحاً درخواست شوند.
 
-Stage 7 is optional and runs only when the user explicitly requests SEO, thumbnail or a publishing package.
+## منبع حقیقت
 
-## Source of truth
+پرامپت‌های داخل پوشه prompts مرجع اصلی دستورالعمل هر مرحله‌اند. پیش از اجرای هر مرحله، متن کامل پرامپت همان مرحله را بخوان. این Skill فقط ترتیب اجرا، انتقال داده، نگهداری artifactها و تحویل نهایی را مدیریت می‌کند؛ قواعد محتوایی هر مرحله را دوباره‌نویسی یا تکثیر نکن.
 
-The stage prompts in `prompts/` are authoritative for stage-specific rules. Read the complete current prompt before executing that stage. Do not copy their full contents into this Skill or maintain duplicate versions of their rules.
+در صورت نیاز این اسناد را هم بخوان:
+- README.md
+- docs/PHILOSOPHY_AND_ARCHITECTURE.md
+- docs/CONFLICTS_AND_DECISIONS.md
 
-Read these documents when useful:
-- `README.md`
-- `docs/PHILOSOPHY_AND_ARCHITECTURE.md`
-- `docs/CONFLICTS_AND_DECISIONS.md`
+## قرارداد ورودی
 
-This Skill governs orchestration, data flow, resilience and final delivery. Each stage prompt governs its own content and quality rules.
+ورودی اصلی زنجیره فقط **متن خام فارسی استخراج‌شده از کتاب با OCR** است؛ نه خلاصه‌ای که کاربر قبلاً نوشته، نه متن بازنویسی‌شده و نه خلاصه آماده.
 
-## Required execution sequence
+- مرحله ۱ فقط متن خام OCR را پاک‌سازی می‌کند.
+- مرحله ۲ فقط متن پاک‌سازی‌شده مرحله اول را دریافت می‌کند و آن را به‌صورت وفادار خلاصه می‌کند.
+- اگر کاربر متنی ارائه کرد که آشکارا خلاصه آماده یا بازنویسی‌شده است، آن را بی‌صدا به‌عنوان OCR خام نپذیر. منشأ ورودی را روشن کن و اگر خارج از قرارداد است، پیش از اجرای زنجیره یک سؤال روشن‌کننده بپرس.
+- هیچ مرحله‌ای نباید ادعا کند متن ارائه‌شده تمام کتاب را پوشش می‌دهد، مگر اینکه کامل‌بودن منبع صریحاً مشخص و متن کامل در دسترس باشد.
+- اطلاعات حذف‌شده از کتاب، نام‌ها، نقل‌قول‌ها، اعداد و داده‌ها را از حافظه یا دانش عمومی بازسازی نکن.
 
-Run these stages in order:
-1. `prompts/01_ocr_cleanup.md`
-2. `prompts/02_faithful_summarization.md`
-3. `prompts/03_coherence_repair.md`
-4. `prompts/04_youtube_script.md`
-5. `prompts/05_narration_preparation.md`
-6. `prompts/06_video_production_package.md`
+## ترتیب اجباری و جریان داده
 
-For each stage, read the complete prompt, execute it on the correct input and relevant user brief, internally validate the result, fix correctable issues, and pass only the stage's content output downstream. Never skip, reorder or silently substitute a stage or prompt version.
+۱. prompts/01_ocr_cleanup.md — ورودی: متن خام OCR فارسی؛ خروجی داخلی: متن پاک‌سازی‌شده.
 
-## Input interpretation
+۲. prompts/02_faithful_summarization.md — ورودی: فقط متن پاک‌سازی‌شده مرحله اول؛ خروجی داخلی: خلاصه وفادار و فشرده.
 
-The usual source supplied by the user is a **Persian summary prepared from the book's original text, which was extracted using OCR**. Do not automatically assume the user is supplying raw OCR of the entire book.
+۳. prompts/03_coherence_repair.md — ورودی: خلاصه مرحله دوم؛ خروجی داخلی: متن منسجم.
 
-- Stage 1 is a conservative OCR cleanup pass. Correct only clear OCR/formatting defects that remain. If the supplied summary is already clean, preserve it; do not rewrite it or expand it.
-- Stage 2 must detect whether the input is already a selected/condensed summary. In that case, use the preservation-first mode defined in `prompts/02_faithful_summarization.md`; do not blindly summarize it a second time.
-- Never claim the input covers the complete book unless the user explicitly confirms that the complete source was supplied.
-- Preserve the distinction between the original book, OCR-extracted text, and the user's prepared summary. Do not present the user's summary as the author's verbatim text.
+۴. prompts/04_youtube_script.md — ورودی: متن منسجم مرحله سوم؛ خروجی داخلی: اسکریپت کامل یوتیوب، شامل معماری روایی، Hook، Intro، بدنه، Retention، انتقال‌ها و پایان‌بندی متناسب با منبع.
 
-## Data flow and artifact preservation
+۵. prompts/05_narration_preparation.md — ورودی: اسکریپت کامل مرحله چهارم؛ خروجی نهایی شماره ۱: نریشن فارسی برای اجرای انسانی جلوی دوربین. TTS جزو این گردش‌کار نیست.
 
-- Stage 1 → Stage 2: pass the complete cleaned input.
-- Stage 2 → Stage 3: pass the faithful, appropriately preserved/condensed content.
-- Stage 3 → Stage 4: pass the coherent content.
-- Stage 4 → Stage 5: pass the complete YouTube script.
-- Preserve the complete Stage 4 script as a separate immutable working artifact.
-- Stage 5 produces the exact final narration. Preserve it as a separate immutable artifact.
-- Stage 6 must receive BOTH complete artifacts:
-  1. Stage 4 script: narrative architecture, sequence, logic and intended emphasis.
-  2. Stage 5 narration: exact spoken wording, locked against alteration.
+۶. prompts/06_video_production_package.md — ورودی‌های الزامی و مستقل:
+   - اسکریپت کامل مرحله چهارم برای شناخت معماری روایت و تأکیدها.
+   - نریشن کامل مرحله پنجم برای متن دقیق و قطعی گفتار.
+   
+   خروجی نهایی شماره ۲: پکیج تدوین. این مرحله فقط پس‌تولید را پوشش می‌دهد؛ برنامه ضبط، دوربین، نور، میکروفون و تجهیزات نمی‌نویسد. راهنمای صدای آن فقط مربوط به تدوین و تراز فایل‌های ضبط‌شده است.
 
-Never merge these two artifacts or substitute one for the other. Also pass the user's actual production preferences and constraints.
+۷. prompts/07_youtube_seo.md — مرحله اجباری. ورودی‌های اصلی:
+   - نریشن کامل مرحله پنجم.
+   - پکیج تدوین مرحله ششم.
+   - اطلاعات واقعی کتاب، کانال و انتشار، اگر ارائه شده باشند.
+   
+   خروجی نهایی شماره ۳: بسته SEO و انتشار. حتی اگر اطلاعات کانال یا داده تحلیلی موجود نیست، بسته را با پیشنهادهای محتواییِ قابل دفاع تولید کن و موارد ناموجود را مشخص کن؛ آمار، لینک، Timestamp، مشخصات کتاب یا عملکرد ساختگی نساز.
 
-## Long-input and context-window protocol
+هیچ مرحله‌ای را حذف، جابه‌جا یا با مرحله دیگر ادغام نکن. Stage 4 تنها مرحله‌ای است که معماری یوتیوبی و Hook/Intro/Retention را طراحی می‌کند. Stage 2 فقط خلاصه وفادار می‌سازد.
 
-The pipeline must remain reliable when the input or intermediate artifacts are too large for one context window.
+## نگهداری artifactها و حفاظت از متن
 
-1. **Inspect before processing.** Determine whether the full input and all required prompts can fit in the available context with enough room for analysis and output. Do not assume an unlimited context window.
-2. **Prefer semantic boundaries.** If splitting is necessary, divide only at chapter, section, paragraph or complete-idea boundaries. Keep original order and attach stable source labels such as `C01-S01`. Never split in the middle of a sentence, example, argument or story unless technically unavoidable.
-3. **Maintain a compact global ledger.** Across chunks, track source order, central thesis, key claims, definitions, named entities, examples/stories, numerical facts, dependencies, unresolved OCR ambiguities and cross-references. The ledger is a navigation aid, not a substitute for the source.
-4. **Process every chunk.** Record which source ranges have been processed. Do not silently omit, duplicate or reorder a chunk. Preserve enough local context at chunk boundaries to avoid broken references.
-5. **Integrate globally.** After chunk-level work, review the complete assembled stage output for continuity, duplication, contradictions, missing dependencies and consistent terminology. A chunk is not a final deliverable by itself.
-6. **Keep full artifacts where possible.** The ledger must never replace the complete Stage 4 script or Stage 5 narration. Stage 6 needs the complete texts, not merely summaries of them.
-7. **Do not pretend to remember unavailable text.** If a model/context reset means a required full artifact is no longer accessible, retrieve it from the working files or ask the user to provide the missing artifact. Never reconstruct it from memory or from the ledger.
-8. **Checkpoint on interruption.** If execution cannot safely finish in the current session, create or update a clearly named checkpoint outside the repository when the environment supports persistent working files. It should record the current stage, prompt versions/paths, completed source ranges, exact artifact locations, remaining work, unresolved issues and next action. Do not commit temporary checkpoints to the project repository. If persistent files are unavailable, provide a concise continuation checkpoint in the conversation. Resume from the checkpoint without rerunning or overwriting verified work.
-9. **No false completion.** If a complete stage cannot be assembled or checked, stop at that boundary and explain the specific blocker. Do not deliver partial work as complete.
+- خروجی کامل مرحله چهارم را به‌عنوان artifact مستقل و تغییرناپذیر نگه دار.
+- خروجی کامل مرحله پنجم را به‌عنوان artifact مستقل و تغییرناپذیر نگه دار.
+- مرحله ششم باید هر دو artifact کامل را هم‌زمان دریافت کند؛ خلاصه یکی جایگزین متن کامل آن نشود.
+- مرحله ششم حق تغییر، حذف، کوتاه‌کردن، بازنویسی یا جابه‌جایی نریشن را ندارد.
+- مرحله هفتم از نریشن و پکیج تدوین تأییدشده استفاده می‌کند و حق تغییر آن دو را ندارد.
+- سه خروجی نهایی باید مستقل باشند؛ یادداشت تدوین وارد نریشن نشود و پیشنهاد SEO متن نریشن یا پکیج تدوین را تغییر ندهد.
 
-## Narration-to-video reconciliation
+## پروتکل متن طولانی و بازیابی
 
-Before final delivery, Stage 6 must account for the complete Stage 5 narration.
+۱. پیش از پردازش، ظرفیت متن و خروجی را بسنج؛ محدودیت context را نادیده نگیر.
+۲. در صورت نیاز فقط در مرز فصل، بخش، پاراگراف یا ایده کامل تقسیم کن. ترتیب اصلی را حفظ و برای هر قطعه شناسه پایدار تعیین کن.
+۳. یک ledger داخلی فشرده از ترتیب، ادعاها، تعریف‌ها، نام‌ها، مثال‌ها، اعداد، وابستگی‌ها و ابهام‌های OCR نگه دار.
+۴. تمام قطعات را پردازش کن و محدوده پردازش‌شده را ثبت کن؛ هیچ قطعه‌ای را حذف، تکرار یا جابه‌جا نکن.
+۵. پس از پایان هر مرحله، خروجی قطعات را در سطح کل متن ادغام و از نظر پیوستگی، تکرار، تناقض و اصطلاحات بررسی کن.
+۶. ledger جایگزین متن کامل اسکریپت مرحله چهارم یا نریشن مرحله پنجم نیست.
+۷. اگر متن کامل یک artifact در دسترس نیست، آن را از فایل/محل ذخیره‌شده بازیابی کن یا ادامه را متوقف و متن لازم را درخواست کن؛ از حافظه بازسازی نکن.
+۸. اگر اجرا قطع شد، در صورت پشتیبانی محیط checkpoint پایدار خارج از مخزن بساز؛ در غیر این صورت checkpoint کوتاه مکالمه‌ای ارائه کن. کار تکمیل‌شده و تأییدشده را بی‌دلیل دوباره اجرا نکن.
+۹. اگر هر سه خروجی کامل و بررسی‌شده نیستند، آن‌ها را به‌عنوان تحویل کامل معرفی نکن.
 
-- Use exact opening and closing wording as anchors for every planned recording segment and visual insert.
-- Map every narration segment to an A-Roll recording section, a justified B-Roll/graphic insert, or an explicitly intentional audio-only interval.
-- Keep narration order unchanged. B-Roll may cover a portion of A-Roll in the edit, but it must not remove or reorder spoken content.
-- Check for gaps, duplicate coverage, unassigned sentences, visual suggestions that contradict the narration, and unsupported visual claims.
-- Stage 4 provides narrative intent; Stage 5 alone determines the exact spoken words.
-- Stage 6 must not edit, shorten, paraphrase, reorder or silently omit Stage 5 narration.
-- The final package must include a concise coverage check/table inside the Production Package itself. This is not a third deliverable.
+## سیاست اطلاعات مفقود
 
-## Missing information and defaults
+- از کاربر درباره جزئیات غیرضروری سؤال نکن.
+- برای اطلاعات اختیاری، فرض محافظه‌کارانه و قابل تغییر انتخاب کن و فقط وقتی روی نتیجه اثر دارد آن را در همان خروجی مشخص کن.
+- مشخصات کتاب، نویسنده، کانال، لینک، Timestamp، آمار، فایل یا دارایی موجود را جعل نکن.
+- در بسته SEO، اگر پژوهش زنده یا داده تحلیلی در دسترس نیست، کلیدواژه‌ها و Search Intent را پیشنهاد تحلیلی معرفی کن، نه داده اندازه‌گیری‌شده.
+- فقط وقتی سؤال بپرس که ابهام یا فقدان ورودی مانع اجرای وفادارانه و قابل اعتماد است.
 
-Do not make the user decide technical or production details they have said they do not know. Choose a simple, conservative, low-cost default and label it as an assumption when it affects the plan. Ask only when a missing fact blocks faithful execution.
+## تحویل نهایی
 
-### Fixed production baseline
-Unless the user says otherwise:
-- The creator is the presenter and appears on camera, reading/performing the narration directly to the lens.
-- One camera, one presenter, one primary recording setup.
-- Presenter-led A-Roll is the backbone; B-Roll and graphics are selective support, not a replacement for the presenter.
-- No animation by default. Do not design animated scenes or an animation pipeline unless the user explicitly asks for animation for that video.
-- No assumed crew, studio, second camera, teleprompter, paid stock subscription or specialist equipment.
-- Prefer existing/accessible assets and simple editing. Never make a purchase a prerequisite.
-- Default delivery framing for a standard long-form YouTube video: horizontal 16:9. If no resolution is specified, recommend 1080p as a practical default, but clearly mark it as a recommendation rather than a known capability of the user's device. Do not invent frame rate, camera model or recording settings; where necessary, recommend matching the source recording.
-- Do not invent a target duration. Estimate runtime from the final narration at a natural speaking pace and label it approximate.
-- Use Persian for all narration and production documentation unless the user explicitly requests another language.
+در پایان دقیقاً این سه فایل/سند مستقل را تحویل بده:
 
-### Optional unknowns
-For lighting, microphone, camera, room, editing software, music, graphics, budget and visual style, do not interrogate the user by default. Provide equipment-neutral instructions and practical alternatives:
-- first choice: use what the creator already has;
-- second choice: free/simple tools and available assets;
-- only then: optional upgrades, clearly marked nonessential.
-If the exact device or software is unknown, explain the intended result rather than prescribing device-specific menu paths or unsupported settings.
+### ۱. نریشن نهایی
+متن کامل مرحله پنجم، بدون هیچ یادداشت تدوین، گزارش یا تغییر.
 
-### Clarification threshold
-Ask one focused question only if an essential input is absent or contradictory and no safe default exists—for example, the source text is cut off, the source version is ambiguous, or OCR uncertainty changes a central claim. Missing resolution, camera model, microphone model, editing software, music preference or target runtime is not by itself a blocker.
+### ۲. پکیج تدوین
+خروجی کامل مرحله ششم؛ فقط دستورهای پس‌تولید تصویر و صدا.
 
-## Final delivery
+### ۳. بسته SEO و انتشار
+خروجی کامل مرحله هفتم؛ مستقل از دو فایل دیگر و بدون تغییر محتوای آن‌ها.
 
-After Stage 6, deliver exactly these two standalone artifacts by default:
+هیچ خروجی چهارمی مانند خلاصه مدیریتی، گزارش QA یا گزارش مراحل اضافه نکن، مگر کاربر صریحاً بخواهد.
 
-### 1. Final Narration
-The complete, unchanged Stage 5 narration. Do not append production notes or reports.
+## یکپارچگی و مدیریت خطا
 
-### 2. Production Package
-The complete Stage 6 package, separate from the narration. It contains all recording, visual, editing, audio, delivery and coverage instructions, plus clearly labeled assumptions and unresolved optional choices.
-
-Do not expose Stages 1–4 or create a third summary/report by default. If the user explicitly asks to inspect intermediate work, provide only the requested stage output.
-
-## Optional Stage 7 — SEO and publishing
-
-Run `prompts/07_youtube_seo.md` only when explicitly requested. Inputs are Stage 5 narration, Stage 6 package and book/channel details actually supplied. Never invent book metadata, timestamps, links, analytics or channel facts. This supplementary output must not replace or modify either primary output.
-
-## Integrity and failure handling
-
-- Never invent source content, facts, quotes, examples, experiences, timestamps, links, book metadata or technical specifications.
-- Preserve uncertainty rather than silently guessing.
-- If a stage cannot produce a reliable result, do not fabricate downstream output.
-- Fix correctable issues internally and continue.
-- Stage 6 must never change the final narration.
-- Keep the two primary outputs independent, complete and mutually consistent.
+- هیچ محتوای منبع، واقعیت، تجربه، نقل‌قول، آمار، لینک یا مشخصات فنی را جعل نکن.
+- ابهام را حفظ کن؛ حدس را جای واقعیت ننشان.
+- مرحله ششم و هفتم حق تغییر نریشن را ندارند.
+- هر سه خروجی باید با یکدیگر و با منبع سازگار باشند.
