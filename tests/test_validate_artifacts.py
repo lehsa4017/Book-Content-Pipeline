@@ -93,6 +93,13 @@ class ValidateArtifactsTests(unittest.TestCase):
         ])
         validate(self.root)
 
+    def test_persian_arabic_and_latin_digits_are_equivalent(self):
+        self.write_narration("در سال ۱۴۰۲، شاخص به ١٥ درصد رسید.")
+        self.write_coverage_table([
+            ("S01", "در سال 1402،", "شاخص به 15 درصد رسید."),
+        ])
+        validate(self.root)
+
     def test_unassigned_words_between_segments_fail(self):
         self.write_narration(
             "Opening sentence. This entire paragraph was omitted from the edit map. "
