@@ -59,16 +59,12 @@ def _fold_char(char: str) -> str:
     return char
 
 
-def normalize_with_offsets(value: str) -> tuple[str, list[int], list[int]]:
-    """Normalize text while retaining source offsets for ordered matching."""
-    without_markers = EXECUTION_MARKER_RE.sub(
-        lambda match: " " * len(match.group()), value
-    )
+def normalize_text(value: str) -> str:
+    """Remove approved annotations and normalize text for anchor matching."""
+    without_markers = EXECUTION_MARKER_RE.sub("", value)
     output: list[str] = []
-    starts: list[int] = []
-    ends: list[int] = []
 
-    for index, original_char in enumerate(without_markers):
+    for original_char in without_markers:
         for char in _fold_char(original_char):
             if char.isspace():
                 if output and output[-1] == " ":
@@ -76,19 +72,8 @@ def normalize_with_offsets(value: str) -> tuple[str, list[int], list[int]]:
                 output.append(" ")
             else:
                 output.append(char)
-            starts.append(index)
-            ends.append(index + 1)
 
-    while output and output[0] == " ":
-        output.pop(0)
-        starts.pop(0)
-        ends.pop(0)
-    while output and output[-1] == " ":
-        output.pop()
-        starts.pop()
-        ends.pop()
-
-    return "".join(output), starts, ends
+    return "".join(output).strip()
 
 
 def _has_unassigned_words(gap: str) -> bool:
@@ -116,7 +101,7 @@ def validate(output_dir: Path) -> list[str]:
     if not isinstance(segments, list) or not segments:
         fail("Coverage manifest 'segments' must be a non-empty array.")
 
-    narration, _, _ = normalize_with_offsets(contents["01-final-narration.md"])
+    narration = normalize_text(contents["01-final-narration.md"])
     seen_ids: set[str] = set()
     cursor = 0
     previous_end: int | None = None
@@ -137,8 +122,8 @@ def validate(output_dir: Path) -> list[str]:
         if not isinstance(end, str) or not end.strip():
             fail(f"Segment {segment_id} has no exact end anchor.")
 
-        normalized_start, _, _ = normalize_with_offsets(start)
-        normalized_end, _, _ = normalize_with_offsets(end)
+        normalized_start = normalize_text(start)
+        normalized_end = normalize_text(end)
         if not normalized_start or not normalized_end:
             fail(f"Segment {segment_id} has an empty anchor after normalization.")
 
@@ -156,7 +141,7 @@ def validate(output_dir: Path) -> list[str]:
 
         # Searching from start_at deliberately permits start == end.
         end_at = narration.find(normalized_end, start_at)
-        if end_at < 0:
+        if end_at < 0 or (normalized_start != normalized_end and end_at < start_at + len(normalized_start)):
             fail(f"End anchor for {segment_id} is missing or precedes its start: {end!r}")
 
         end_exclusive = end_at + len(normalized_end)
