@@ -84,12 +84,15 @@ runs/<run_id>/
   artifacts/stage-03/coherent-summary.md
   artifacts/stage-04/youtube-script.md
   artifacts/stage-05/final-narration.md
+  artifacts/stage-06-audit/stage4-structure-map.md
+  artifacts/stage-06-audit/equivalence-ledger.yaml
   artifacts/stage-06/editing-package.md
   artifacts/stage-07/youtube-seo-publishing.md
 ```
 
 - این ساختار را واقعاً در workspace ایجاد کن؛ صرفاً نوشتن مسیر در متن به معنی ذخیره نیست. فایل ورودی را فقط در فضای کاری کاربر و با حفظ نسخه اصلی نگه دار؛ آن را به GitHub یا سرویس بیرونی منتقل نکن.
 - `manifest.json` حداقل شامل `schema_version`, `run_id`, `created_at`, `updated_at`, `source_scope`, `source_sha256`, `prompt_versions`, `stage_status`, `artifact_paths`, `input_hashes`, `output_hashes`, `dependencies` و `next_action` باشد.
+- خروجی‌های گذر اول Stage 6 (`stage4-structure-map.md` و `equivalence-ledger.yaml`) را پیش از ساخت پکیج تدوین ذخیره کن؛ اگر اختلاف مسدودکننده وجود دارد، Stage 6/7 را `blocked` نگه دار.
 - پس از هر chunk و هر مرحله، artifact کامل را ذخیره کن، hash واقعی بگیر، ledger/manifest را به‌روز کن و یک checkpoint نسخه‌دار بساز. checkpoint اجباری است، نه مشروط به احتمال ادامه در جلسه دیگر.
 - خروجی ناقص را `complete` علامت نزن. وضعیت‌های `pending`, `in_progress`, `complete`, `blocked`, `stale` مجازند.
 - هنگام Resume، hash منبع، نسخه prompt، hash ورودی و artifactهای خروجی را با manifest تطبیق بده. اگر ورودی یا prompt یک مرحله تغییر کرده، همان مرحله و تمام وابستگی‌های پایین‌دستی آن را `stale` کن و فقط آن‌ها را دوباره اجرا کن.
