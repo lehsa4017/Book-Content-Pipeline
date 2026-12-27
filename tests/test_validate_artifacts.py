@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validate_artifacts import validate
+from scripts.validate_artifacts import validate
 
 
 class ValidateArtifactsTests(unittest.TestCase):
@@ -12,13 +12,13 @@ class ValidateArtifactsTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         (self.root / "01-final-narration.md").write_text(
-            "Opening sentence. Middle content. Final sentence.", encoding="utf-8"
+            "Opening sentence. Middle content. Final sentence. Closing words.", encoding="utf-8"
         )
         manifest = {
             "schema_version": 1,
             "segments": [
                 {"id": "S01", "start": "Opening sentence.", "end": "Middle content."},
-                {"id": "S02", "start": "Final sentence.", "end": "Final sentence."},
+                {"id": "S02", "start": "Final sentence.", "end": "Closing words."},
             ],
         }
         (self.root / "02-editing-package.md").write_text(
@@ -45,7 +45,7 @@ class ValidateArtifactsTests(unittest.TestCase):
         manifest = {
             "schema_version": 1,
             "segments": [
-                {"id": "S01", "start": "Final sentence.", "end": "Final sentence."},
+                {"id": "S01", "start": "Final sentence.", "end": "Closing words."},
                 {"id": "S02", "start": "Opening sentence.", "end": "Middle content."},
             ],
         }
