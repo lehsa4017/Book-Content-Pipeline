@@ -59,7 +59,7 @@ class ValidateArtifactsTests(unittest.TestCase):
             ("S01", "Final sentence.", "Closing words."),
             ("S02", "Opening sentence.", "Middle content."),
         ])
-        with self.assertRaisesRegex(ValueError, "missing or out of order"):
+        with self.assertRaisesRegex(ValueError, "before the first"):
             validate(self.root)
 
     def test_same_start_and_end_anchor_is_valid(self):
