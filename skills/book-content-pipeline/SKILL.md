@@ -33,7 +33,7 @@ description: Run the complete Persian selected-OCR-notes-to-YouTube pipeline. Pr
 
 ## ترتیب اجباری و جریان داده
 
-۱. prompts/01_ocr_cleanup.md — ورودی: متن خام OCR فارسی؛ خروجی داخلی: متن پاک‌سازی‌شده.
+۱. prompts/01_ocr_cleanup.md — ورودی: گزیده‌نوت‌های منتخب فارسیِ OCR‌شده؛ خروجی داخلی: متن پاک‌سازی‌شده.
 
 ۲. prompts/02_faithful_summarization.md — ورودی: گزیده‌نوت‌های پاک‌سازی‌شده مرحله اول؛ خروجی داخلی: خلاصه وفادار + `INTERNAL_CONTINUITY_LEDGER` شامل Must Keep، anchorهای منبع و پیوستگی مفاهیم.
 
