@@ -117,6 +117,10 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
 
 
 def _fold_char(char: str) -> str:
+    if "۰" <= char <= "۹":
+        return str(ord(char) - ord("۰"))
+    if "٠" <= char <= "٩":
+        return str(ord(char) - ord("٠"))
     if char in ("ي", "ى"):
         return "ی"
     if char == "ك":
