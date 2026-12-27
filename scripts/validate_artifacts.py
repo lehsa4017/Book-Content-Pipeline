@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Structural validator for Book Content Pipeline deliverables.
 
-Checks required files, ordered narration anchors after removing approved
-execution annotations, and unassigned spoken text between adjacent segments.
+Checks required files, the human-readable Stage 6 coverage table, ordered
+narration anchors, and unassigned spoken text between/around segments.
 It does not prove semantic fidelity or coverage inside a segment.
 """
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 import unicodedata
@@ -22,7 +21,7 @@ REQUIRED_FILES = (
 
 EXECUTION_MARKER_RE = re.compile(
     r"\[(?:"
-    r"مکث کوتاه|مکث|مکث تأکیدی|پایان بخش|"
+    r"مکث کوتاه|مکث تأکیدی|مکث|پایان بخش|"
     r"تأکید\s*:\s*[^\]]+|"
     r"تلفظ\s*:\s*[^\]]+"
     r")\]"
@@ -33,18 +32,88 @@ def fail(message: str) -> None:
     raise ValueError(message)
 
 
-def load_manifest(editing_text: str) -> dict:
-    fence = re.escape(chr(96) * 3)
-    candidates = re.findall(fence + r"json\s*(.*?)\s*" + fence, editing_text, flags=re.DOTALL)
-    for candidate in candidates:
-        try:
-            payload = json.loads(candidate)
-        except json.JSONDecodeError:
+def _split_markdown_table_row(line: str) -> list[str]:
+    """Split a pipe table row while allowing an escaped literal pipe in cells."""
+    value = line.strip()
+    if not value.startswith("|") or not value.endswith("|"):
+        return []
+
+    body = value[1:-1]
+    cells: list[str] = []
+    current: list[str] = []
+    index = 0
+    while index < len(body):
+        char = body[index]
+        if char == "\\" and index + 1 < len(body) and body[index + 1] == "|":
+            current.append("|")
+            index += 2
             continue
-        if isinstance(payload, dict) and "schema_version" in payload and "segments" in payload:
-            return payload
-    fail("No valid JSON coverage manifest found in the editing package.")
-    raise AssertionError("unreachable")
+        if char == "|":
+            cells.append("".join(current).strip())
+            current = []
+        else:
+            current.append(char)
+        index += 1
+
+    cells.append("".join(current).strip())
+    return cells
+
+
+def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
+    """Read the one Stage 6 human-readable table that carries narration anchors."""
+    lines = editing_text.splitlines()
+    matching_headers: list[tuple[int, list[str], int, int, int]] = []
+
+    for line_index, line in enumerate(lines):
+        cells = _split_markdown_table_row(line)
+        if not cells:
+            continue
+        header = [re.sub(r"\s+", " ", cell).strip().lower() for cell in cells]
+        id_index = next((i for i, cell in enumerate(header) if "شناسه" in cell), None)
+        start_index = next((i for i, cell in enumerate(header) if "عبارت دقیق آغاز" in cell), None)
+        end_index = next((i for i, cell in enumerate(header) if "عبارت دقیق پایان" in cell), None)
+        if id_index is not None and start_index is not None and end_index is not None:
+            matching_headers.append((line_index, cells, id_index, start_index, end_index))
+
+    if not matching_headers:
+        fail(
+            "No human-readable coverage table found. Expected columns: "
+            "'شناسه', 'عبارت دقیق آغاز', and 'عبارت دقیق پایان'."
+        )
+    if len(matching_headers) != 1:
+        fail("Expected exactly one narration coverage table in the editing package.")
+
+    header_line, header_cells, id_index, start_index, end_index = matching_headers[0]
+    delimiter_index = header_line + 1
+    delimiter_cells = _split_markdown_table_row(lines[delimiter_index]) if delimiter_index < len(lines) else []
+    if len(delimiter_cells) != len(header_cells) or not all(
+        re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in delimiter_cells
+    ):
+        fail("Coverage table is missing its Markdown header separator.")
+
+    segments: list[dict[str, str]] = []
+    for line in lines[delimiter_index + 1:]:
+        if not line.strip():
+            if segments:
+                break
+            continue
+        cells = _split_markdown_table_row(line)
+        if not cells:
+            break
+        if len(cells) != len(header_cells):
+            fail("Coverage table row has a different number of columns than its header.")
+        segment_id = cells[id_index].strip()
+        if not re.fullmatch(r"S\d+", segment_id):
+            fail(f"Invalid coverage segment id in table: {segment_id!r}")
+        segments.append({
+            "id": segment_id,
+            "start": cells[start_index],
+            "end": cells[end_index],
+        })
+
+    if not segments:
+        fail("Coverage table contains no segment rows.")
+    return segments
 
 
 def _fold_char(char: str) -> str:
@@ -89,38 +158,28 @@ def validate(output_dir: Path) -> list[str]:
         path = output_dir / filename
         if not path.is_file():
             fail(f"Missing required deliverable: {filename}")
-        text = path.read_text(encoding="utf-8")
-        if not text.strip():
+        content = path.read_text(encoding="utf-8")
+        if not content.strip():
             fail(f"Required deliverable is empty: {filename}")
-        contents[filename] = text
+        contents[filename] = content
     messages.append("PASS: all three required deliverables exist and are non-empty.")
 
-    manifest = load_manifest(contents["02-editing-package.md"])
-    if manifest.get("schema_version") != 1:
-        fail("Unsupported coverage manifest schema_version; expected 1.")
-    segments = manifest.get("segments")
-    if not isinstance(segments, list) or not segments:
-        fail("Coverage manifest 'segments' must be a non-empty array.")
-
+    segments = load_coverage_table(contents["02-editing-package.md"])
     narration = normalize_text(contents["01-final-narration.md"])
     seen_ids: set[str] = set()
-    cursor = 0
     previous_end: int | None = None
 
-    for index, segment in enumerate(segments, start=1):
-        if not isinstance(segment, dict):
-            fail(f"Segment {index} must be a JSON object.")
-        segment_id = segment.get("id")
-        start = segment.get("start")
-        end = segment.get("end")
-        if not isinstance(segment_id, str) or not segment_id.strip():
-            fail(f"Segment {index} has no valid id.")
+    for segment in segments:
+        segment_id = segment["id"]
+        start = segment["start"]
+        end = segment["end"]
+
         if segment_id in seen_ids:
             fail(f"Duplicate coverage segment id: {segment_id}")
         seen_ids.add(segment_id)
-        if not isinstance(start, str) or not start.strip():
+        if not start.strip():
             fail(f"Segment {segment_id} has no exact start anchor.")
-        if not isinstance(end, str) or not end.strip():
+        if not end.strip():
             fail(f"Segment {segment_id} has no exact end anchor.")
 
         normalized_start = normalize_text(start)
@@ -128,11 +187,15 @@ def validate(output_dir: Path) -> list[str]:
         if not normalized_start or not normalized_end:
             fail(f"Segment {segment_id} has an empty anchor after normalization.")
 
+        cursor = previous_end if previous_end is not None else 0
         start_at = narration.find(normalized_start, cursor)
         if start_at < 0:
             fail(f"Start anchor for {segment_id} is missing or out of order: {start!r}")
 
-        if previous_end is not None:
+        if previous_end is None:
+            if _has_unassigned_words(narration[:start_at]):
+                fail("Uncovered spoken words appear before the first coverage segment.")
+        else:
             gap = narration[previous_end:start_at]
             if _has_unassigned_words(gap):
                 fail(
@@ -140,20 +203,24 @@ def validate(output_dir: Path) -> list[str]:
                     "adjacent coverage segments must leave no spoken words unassigned."
                 )
 
-        # Searching from start_at deliberately permits start == end.
         end_at = narration.find(normalized_end, start_at)
-        if end_at < 0 or (normalized_start != normalized_end and end_at < start_at + len(normalized_start)):
+        if end_at < 0 or (
+            normalized_start != normalized_end
+            and end_at < start_at + len(normalized_start)
+        ):
             fail(f"End anchor for {segment_id} is missing or precedes its start: {end!r}")
 
-        end_exclusive = end_at + len(normalized_end)
-        cursor = end_exclusive
-        previous_end = end_exclusive
+        previous_end = end_at + len(normalized_end)
+
+    trailing_gap = narration[previous_end if previous_end is not None else 0:]
+    if _has_unassigned_words(trailing_gap):
+        fail("Uncovered spoken words appear after the final coverage segment.")
 
     messages.append(
-        f"PASS: {len(segments)} unique coverage segments have normalized, ordered anchors."
+        f"PASS: {len(segments)} coverage rows have unique, normalized, ordered narration anchors."
     )
     messages.append(
-        "PASS: no unassigned spoken words occur between adjacent coverage segments."
+        "PASS: no unassigned spoken words appear before, between, or after coverage segments."
     )
     messages.append(
         "LIMIT: checks do not prove semantic coverage inside a segment or source fidelity; "
