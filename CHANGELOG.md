@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.2.0 — Reliability and recovery
+## 0.4.0 — Spoken-first narration and output quality
+- Defined a polished, standard spoken-Persian register for Stage 4, with speech-first composition rather than written prose with colloquial verb endings.
+- Explicitly prohibited production-source meta-language such as OCR notes, selected excerpts, and uploaded files from spoken narration.
+- Allowed Stage 5 to restructure sentence syntax locally while locking claims, examples, and reasoning order.
+- Limited Stage 2 structural inference to the selected OCR notes actually provided.
+- Required short, exact, unique Stage 6 coverage anchors.
+- Added a manual natural-spoken-Persian evaluation case.
+- Fixed the project VERSION file to match the changelog sequence.
+
+## 0.3.0 — OCR notes and resumable runs
 
 - Stage 3 can consult Stage 1 cleaned source read-only to resolve references without restoring content intentionally removed by Stage 2.
 - Added a pre-script ambiguity gate and a revision path for downstream artifacts.
