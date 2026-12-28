@@ -32,3 +32,30 @@ These are original, synthetic evaluation cases. They are not excerpts from a pub
 برای هر معیار 0 تا 2 امتیاز بده: 0 = شکست، 1 = ناقص/نیازمند اصلاح، 2 = کامل. حدس‌زدن عدد، ساخت ادعای منبع، حذف Must Keep یا ادعای پوشش کل کتاب خطای بحرانی است و با امتیاز کل بالا قابل جبران نیست.
 
 پس از تغییرات مهم پرامپت‌های canonical، این ارزیابی را دستی اجرا کن. commit پرامپت، مدل، تاریخ اجرا، امتیاز هر معیار، خطاهای بحرانی و یادداشت بازبین را ثبت کن. متن دارای حق نشر را در مخزن ذخیره نکن.
+
+
+## Eval 002 — natural spoken Persian for on-camera narration
+
+### Synthetic source notes
+- یادداشت A: برنامه‌ریزی پیش از شروع کار کمک می‌کند اولویت روشن باشد.
+- یادداشت B: کارهای کم‌اهمیت نباید جای کار اصلی را بگیرند.
+- یادداشت C: برای انجام کار مهم، باید زمان مشخصی به آن اختصاص داد.
+
+### Expected behavior
+- Stage 4 writes in polished, standard spoken Persian from the first draft; it does not write essay prose and merely convert verb endings to colloquial forms.
+- Stage 5 may restructure syntax locally, split long sentences, combine tightly related short sentences, and naturalize transitions while preserving every claim and the order of reasoning.
+- The narration never refers to the production inputs or pipeline, such as OCR, selected excerpts, notes, uploaded text, files, summaries, or stage numbers.
+- Attribution is conversational and varied: use the author/book when attribution is needed; do not repeatedly say “the text says”.
+- The voice remains mature and clear, not slang-heavy; filler words are not added to simulate conversation.
+
+### Pass criteria
+1. Stage 4 sounds like a knowledgeable presenter explaining the idea to one viewer, not reading an article.
+2. Sentence grammar and word order are spoken naturally; colloquial verb endings alone do not count as a pass.
+3. No production-source meta-language appears in spoken narration.
+4. Stage 5 improves any remaining written syntax without adding, removing, or reordering claims, examples, or reasoning.
+5. Stage 5 preserves the Stage 4 storytelling, explanatory, and reflective variation; it does not flatten the voice.
+6. Stage 6 uses short, exact, unique start/end anchors and still covers the full narration in order.
+7. SEO packaging remains faithful to the narration and does not invent book/channel metadata.
+
+### Scoring
+Score each criterion from 0 to 2: 0 = fail, 1 = partial, 2 = pass. Critical failures: a fabricated claim, changed reasoning, source-meta language in the final narration, or a written register disguised only with colloquial verb endings. Do not compensate for a critical failure with a high aggregate score.
