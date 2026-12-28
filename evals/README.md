@@ -92,3 +92,35 @@ Score each criterion from 0 to 2: 0 = fail, 1 = partial, 2 = pass. Critical fail
 
 ### Critical failures
 Fabricated personal experience or evidence, unsupported causal certainty, copied channel catchphrases/branding, or a genre-inappropriate narrative arc is an automatic fail regardless of aggregate score.
+
+## Eval 004 — stable voice, distinct narrative modes, and source-grounded motifs
+
+### Synthetic source case A — explanatory book idea
+- The notes define a cognitive concept and include one concrete everyday example.
+- The notes explain the mechanism behind the concept.
+- The notes include a limited practical implication, but no host anecdote.
+
+### Synthetic source case B — reflective idea with a recurring metaphor
+- The notes use one recurring metaphor to explain a personal or philosophical idea.
+- The source returns to that metaphor near its conclusion.
+- The notes do not promise a guaranteed emotional or life outcome.
+
+### Expected behavior
+- Case A selects an explanatory/educational mode; it does not force a historical mystery, personal story, or motivational arc.
+- Case A moves from concept to mechanism to example and a source-supported implication.
+- Case B selects a reflective/practical mode and uses the recurring metaphor only where it helps the argument's continuity.
+- The stable channel voice remains curious, informed, warm, composed, analytical, and naturally spoken in both cases.
+- Conversational delivery does not force all videos into the same narrative structure.
+- No unsupported host experience, false contrast, invented motif, overclaim, copied phrase, or generic audience praise appears.
+- Stage 5 preserves each case's chosen mode and does not flatten both into one generic tone.
+- Stage 6 may echo the source-grounded motif visually, but does not invent a recurring visual gimmick.
+
+### Pass criteria
+1. The dominant narrative mode matches the source material in each case.
+2. The two scripts are recognizably from the same channel but do not share an identical narrative template.
+3. The explanatory case clearly explains the mechanism rather than merely listing advice.
+4. The reflective case uses its existing motif with restraint and does not promise guaranteed happiness or transformation.
+5. A contrast appears only if the source supports a meaningful difference; no false binary is created.
+6. Spoken Persian sounds natural and composed, not essay prose with colloquial endings or copied transcript filler.
+7. No experience, evidence, quotation, scene, or source detail is invented.
+8. Stages 5 and 6 preserve the mode and voice without changing content.

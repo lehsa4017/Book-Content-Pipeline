@@ -1,7 +1,13 @@
 # Changelog
 
+## 0.5.1 — Consistent genre routing and reference inventory
+- Corrected the source inventory to nine subtitle transcripts plus one non-substantive placeholder file.
+- Separated the stable channel voice from each video's dominant narrative mode across the script, narration, and architecture contracts.
+- Added source-grounded principles for recurring motifs/callbacks and meaningful contrasts.
+- Carried recurring-motif continuity into visual planning and added a manual cross-genre evaluation case.
+
 ## 0.5.0 — Persian channel voice philosophy
-- Analyzed eight Persian YouTube reference transcripts across educational, book-summary, historical/analytical, reflective, and documentary formats.
+- Analyzed nine Persian YouTube reference transcripts across educational, book-summary, historical/analytical, reflective, and documentary formats.
 - Defined an independent channel voice: curious, informed, warm, composed, analytical, and polished spoken Persian.
 - Added genre-fit narrative modes and principles for question-led openings, mechanism-first explanation, meaningful examples, evidence-proportional analysis, and thematic endings.
 - Explicitly prohibited copying reference-channel catchphrases, invented host experiences, forced motivational arcs, and transcript-like filler.
