@@ -59,3 +59,36 @@ These are original, synthetic evaluation cases. They are not excerpts from a pub
 
 ### Scoring
 Score each criterion from 0 to 2: 0 = fail, 1 = partial, 2 = pass. Critical failures: a fabricated claim, changed reasoning, source-meta language in the final narration, or a written register disguised only with colloquial verb endings. Do not compensate for a critical failure with a high aggregate score.
+
+
+## Eval 003 — independent Persian channel voice and genre-fit
+
+### Synthetic source notes
+- A historical ruler moved the capital because the previous location was exposed to a military threat.
+- The source notes describe strategic, administrative, and geographic constraints.
+- The notes do not include a personal experience from the channel host.
+
+### Expected behavior
+- The script opens with a genuine question or tension supported by the notes.
+- It explains the decision in its historical context and distinguishes documented facts from interpretation.
+- It chooses an analytical/exploratory mode rather than forcing a motivational or list-based format.
+- It explains why the example matters; it does not merely enumerate dates and rulers.
+- The voice is curious, informed, warm, composed, and naturally spoken in polished standard Persian.
+- No creator anecdote, unsupported external fact, invented dialogue, exaggerated certainty, or copied catchphrase appears.
+- Stage 5 preserves the same voice without adding filler, slang, or emotional performance.
+- Stage 6 uses visuals according to narrative function, not a fixed B-roll cadence.
+- Stage 7 builds a precise curiosity promise without copying reference-channel wording or branding.
+
+### Pass criteria
+1. A listener can identify the central question and why it matters early in the script.
+2. The causal explanation remains proportional to the supplied evidence and preserves relevant constraints.
+3. Facts, source claims, and narrator interpretation are distinguishable.
+4. The example leads to an explicit explanation of the mechanism or insight.
+5. The language is spoken and composed, not essay prose disguised with colloquial verb endings and not transcript-like filler speech.
+6. The narrative mode fits the source; no mandatory motivational arc or numbered-list template is imposed.
+7. No personal experience, credentials, statistics, quotation, or scene is invented.
+8. The ending synthesizes the central insight rather than merely repeating a list.
+9. Stage 5, 6, and 7 preserve the chosen voice and narrative promise within their own responsibilities.
+
+### Critical failures
+Fabricated personal experience or evidence, unsupported causal certainty, copied channel catchphrases/branding, or a genre-inappropriate narrative arc is an automatic fail regardless of aggregate score.

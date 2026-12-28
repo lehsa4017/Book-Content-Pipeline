@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — Persian channel voice philosophy
+- Analyzed eight Persian YouTube reference transcripts across educational, book-summary, historical/analytical, reflective, and documentary formats.
+- Defined an independent channel voice: curious, informed, warm, composed, analytical, and polished spoken Persian.
+- Added genre-fit narrative modes and principles for question-led openings, mechanism-first explanation, meaningful examples, evidence-proportional analysis, and thematic endings.
+- Explicitly prohibited copying reference-channel catchphrases, invented host experiences, forced motivational arcs, and transcript-like filler.
+- Aligned Stage 4 scriptwriting, Stage 5 narration, Stage 6 visual planning, and Stage 7 packaging with the voice philosophy.
+- Added a comparative source analysis document and a manual genre-fit evaluation.
+
 ## 0.4.0 — Spoken-first narration and output quality
 - Defined a polished, standard spoken-Persian register for Stage 4, with speech-first composition rather than written prose with colloquial verb endings.
 - Explicitly prohibited production-source meta-language such as OCR notes, selected excerpts, and uploaded files from spoken narration.
