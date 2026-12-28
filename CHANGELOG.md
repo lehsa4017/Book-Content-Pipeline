@@ -1,7 +1,24 @@
 # Changelog
 
-## 0.2.0 — Reliability and recovery
+## 0.4.0 — Spoken-first narration and output quality
+- Defined a polished, standard spoken-Persian register for Stage 4, with speech-first composition rather than written prose with colloquial verb endings.
+- Explicitly prohibited production-source meta-language such as OCR notes, selected excerpts, and uploaded files from spoken narration.
+- Allowed Stage 5 to restructure sentence syntax locally while locking claims, examples, and reasoning order.
+- Limited Stage 2 structural inference to the selected OCR notes actually provided.
+- Required short, exact, unique Stage 6 coverage anchors.
+- Added a manual natural-spoken-Persian evaluation case.
+- Fixed the project VERSION file to match the changelog sequence.
 
+## 0.3.0 — OCR notes and resumable runs
+- Corrected the only supported input to selected Persian book excerpts/notes extracted with OCR; the input is not assumed to be the complete book.
+- Added a Stage 2 Must-Keep continuity ledger and Stage 3/4 carry-forward checks.
+- Made run storage, per-stage/chunk checkpoints, prompt versions, content hashes, and downstream stale invalidation explicit and mandatory when persistent workspace access exists.
+- Kept run artifacts outside the code repository; GitHub branches are not runtime memory.
+- Split Stage 6 into a chunked Stage 4/5 equivalence audit and a separate editing-package pass.
+- Added a shared source-data security boundary to the remaining stages and batched Stage 5 pronunciation questions.
+- Expanded CI triggers to include prompt, Skill, and documentation changes.
+
+## 0.2.0 — Reliability and recovery
 - Stage 3 can consult Stage 1 cleaned source read-only to resolve references without restoring content intentionally removed by Stage 2.
 - Added a pre-script ambiguity gate and a revision path for downstream artifacts.
 - Defined a structured long-text ledger and resumable checkpoint contract.
@@ -12,18 +29,6 @@
 - Clarified historical decisions that conflict with current audio and Stage 7 scope.
 
 ## Notes
-
 - The validator does not prove semantic fidelity or complete coverage between exact anchors.
 - No license was selected automatically; repository reuse terms remain for the owner to decide.
 - The manual evaluation suite uses original synthetic examples; no copyrighted book text is stored in the repository.
-
-
-## 0.3.0 — OCR notes and resumable runs
-
-- Corrected the only supported input to selected Persian book excerpts/notes extracted with OCR; the input is not assumed to be the complete book.
-- Added a Stage 2 Must-Keep continuity ledger and Stage 3/4 carry-forward checks.
-- Made run storage, per-stage/chunk checkpoints, prompt versions, content hashes, and downstream stale invalidation explicit and mandatory when persistent workspace access exists.
-- Kept run artifacts outside the code repository; GitHub branches are not runtime memory.
-- Split Stage 6 into a chunked Stage 4/5 equivalence audit and a separate editing-package pass.
-- Added a shared source-data security boundary to the remaining stages and batched Stage 5 pronunciation questions.
-- Expanded CI triggers to include prompt, Skill, and documentation changes.
