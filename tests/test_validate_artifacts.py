@@ -47,6 +47,18 @@ class ValidateArtifactsTests(unittest.TestCase):
             "\n".join(lines) + "\n", encoding="utf-8"
         )
 
+    def write_raw_coverage_table(self, headers, rows):
+        lines = [
+            "## ۲. نقشه تدوین به ترتیب نریشن",
+            "",
+            "| " + " | ".join(headers) + " |",
+            "| " + " | ".join("---" for _ in headers) + " |",
+        ]
+        lines.extend("| " + " | ".join(row) + " |" for row in rows)
+        (self.root / "02-editing-package.md").write_text(
+            "\n".join(lines) + "\n", encoding="utf-8"
+        )
+
     def write_narration(self, narration):
         (self.root / "01-final-narration.md").write_text(
             narration, encoding="utf-8"
@@ -205,6 +217,45 @@ class ValidateArtifactsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "empty editing note"):
             validate(self.root)
 
+
+    def test_extra_coverage_column_fails(self):
+        headers = [
+            "شناسه", "عبارت دقیق آغاز", "عبارت دقیق پایان",
+            "مضمون دقیق این بازه", "نوع پوشش", "توضیح تدوین", "ستون اضافه",
+        ]
+        rows = [
+            ["S01", "Opening sentence.", "Middle content.", "Opening and middle.", "A-Roll", "Keep A-Roll.", "extra"],
+            ["S02", "Final sentence.", "Closing words.", "Final section.", "A-Roll", "Keep A-Roll.", "extra"],
+        ]
+        self.write_raw_coverage_table(headers, rows)
+        with self.assertRaisesRegex(ValueError, "exactly the six required columns"):
+            validate(self.root)
+
+    def test_reordered_coverage_columns_fail(self):
+        headers = [
+            "عبارت دقیق آغاز", "شناسه", "عبارت دقیق پایان",
+            "مضمون دقیق این بازه", "نوع پوشش", "توضیح تدوین",
+        ]
+        rows = [
+            ["Opening sentence.", "S01", "Middle content.", "Opening and middle.", "A-Roll", "Keep A-Roll."],
+            ["Final sentence.", "S02", "Closing words.", "Final section.", "A-Roll", "Keep A-Roll."],
+        ]
+        self.write_raw_coverage_table(headers, rows)
+        with self.assertRaisesRegex(ValueError, "exactly the six required columns"):
+            validate(self.root)
+
+    def test_duplicate_coverage_column_fails(self):
+        headers = [
+            "شناسه", "عبارت دقیق آغاز", "عبارت دقیق پایان",
+            "مضمون دقیق این بازه", "نوع پوشش", "توضیح تدوین", "توضیح تدوین",
+        ]
+        rows = [
+            ["S01", "Opening sentence.", "Middle content.", "Opening and middle.", "A-Roll", "Keep A-Roll.", "duplicate"],
+            ["S02", "Final sentence.", "Closing words.", "Final section.", "A-Roll", "Keep A-Roll.", "duplicate"],
+        ]
+        self.write_raw_coverage_table(headers, rows)
+        with self.assertRaisesRegex(ValueError, "No human-readable coverage table|exactly the six required columns"):
+            validate(self.root)
 
 if __name__ == "__main__":
     unittest.main()
