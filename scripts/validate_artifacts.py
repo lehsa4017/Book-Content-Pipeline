@@ -62,7 +62,7 @@ def _split_markdown_table_row(line: str) -> list[str]:
 def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
     """Read the one Stage 6 human-readable table that carries narration anchors."""
     lines = editing_text.splitlines()
-    matching_headers: list[tuple[int, list[str], int, int, int]] = []
+    matching_headers: list[tuple[int, list[str], int, int, int, int, int, int]] = []
 
     for line_index, line in enumerate(lines):
         cells = _split_markdown_table_row(line)
@@ -72,18 +72,30 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
         id_index = next((i for i, cell in enumerate(header) if "شناسه" in cell), None)
         start_index = next((i for i, cell in enumerate(header) if "عبارت دقیق آغاز" in cell), None)
         end_index = next((i for i, cell in enumerate(header) if "عبارت دقیق پایان" in cell), None)
-        if id_index is not None and start_index is not None and end_index is not None:
-            matching_headers.append((line_index, cells, id_index, start_index, end_index))
+        summary_index = next((i for i, cell in enumerate(header) if "مضمون دقیق این بازه" in cell), None)
+        coverage_type_index = next((i for i, cell in enumerate(header) if "نوع پوشش" in cell), None)
+        note_index = next((i for i, cell in enumerate(header) if "توضیح تدوین" in cell), None)
+        if all(index is not None for index in (
+            id_index, start_index, end_index, summary_index, coverage_type_index, note_index
+        )):
+            matching_headers.append((
+                line_index, cells, id_index, start_index, end_index,
+                summary_index, coverage_type_index, note_index
+            ))
 
     if not matching_headers:
         fail(
             "No human-readable coverage table found. Expected columns: "
-            "'شناسه', 'عبارت دقیق آغاز', and 'عبارت دقیق پایان'."
+            "'شناسه', 'عبارت دقیق آغاز', 'عبارت دقیق پایان', "
+            "'مضمون دقیق این بازه', 'نوع پوشش', and 'توضیح تدوین'."
         )
     if len(matching_headers) != 1:
         fail("Expected exactly one narration coverage table in the editing package.")
 
-    header_line, header_cells, id_index, start_index, end_index = matching_headers[0]
+    (
+        header_line, header_cells, id_index, start_index, end_index,
+        summary_index, coverage_type_index, note_index
+    ) = matching_headers[0]
     delimiter_index = header_line + 1
     delimiter_cells = _split_markdown_table_row(lines[delimiter_index]) if delimiter_index < len(lines) else []
     if len(delimiter_cells) != len(header_cells) or not all(
@@ -103,12 +115,15 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
         if len(cells) != len(header_cells):
             fail("Coverage table row has a different number of columns than its header.")
         segment_id = cells[id_index].strip()
-        if not re.fullmatch(r"S\d+", segment_id):
-            fail(f"Invalid coverage segment id in table: {segment_id!r}")
+        if not re.fullmatch(r"S\d{2,}", segment_id):
+            fail(f"Invalid coverage segment id in table; expected S01, S02, ...: {segment_id!r}")
         segments.append({
             "id": segment_id,
             "start": cells[start_index],
             "end": cells[end_index],
+            "summary": cells[summary_index],
+            "coverage_type": cells[coverage_type_index],
+            "note": cells[note_index],
         })
 
     if not segments:
@@ -173,7 +188,7 @@ def validate(output_dir: Path) -> list[str]:
     seen_ids: set[str] = set()
     previous_end: int | None = None
 
-    for segment in segments:
+    for row_index, segment in enumerate(segments, start=1):
         segment_id = segment["id"]
         start = segment["start"]
         end = segment["end"]
@@ -181,6 +196,19 @@ def validate(output_dir: Path) -> list[str]:
         if segment_id in seen_ids:
             fail(f"Duplicate coverage segment id: {segment_id}")
         seen_ids.add(segment_id)
+        expected_id = f"S{row_index:02d}"
+        if segment_id != expected_id:
+            fail(
+                f"Coverage segment ids must be contiguous from S01; "
+                f"expected {expected_id}, found {segment_id}."
+            )
+        for field_name, label in (
+            ("summary", "spoken-range summary"),
+            ("coverage_type", "coverage type"),
+            ("note", "editing note"),
+        ):
+            if not segment[field_name].strip():
+                fail(f"Segment {segment_id} has an empty {label}.")
         if not start.strip():
             fail(f"Segment {segment_id} has no exact start anchor.")
         if not end.strip():
@@ -227,8 +255,8 @@ def validate(output_dir: Path) -> list[str]:
         "PASS: no unassigned spoken words appear before, between, or after coverage segments."
     )
     messages.append(
-        "LIMIT: checks do not prove semantic coverage inside a segment or source fidelity; "
-        "human/model review is still required."
+        "LIMIT: structural checks do not prove that each visual note semantically matches its own narration range, "
+        "nor do they prove source fidelity or Stage 4/5 equivalence; a separate human/model audit is required."
     )
     return messages
 

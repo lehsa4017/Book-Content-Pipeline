@@ -25,12 +25,23 @@ class ValidateArtifactsTests(unittest.TestCase):
         lines = [
             "## ۲. نقشه تدوین به ترتیب نریشن",
             "",
-            "| شناسه | عبارت دقیق آغاز | عبارت دقیق پایان | نوع پوشش | توضیح تدوین |",
-            "|---|---|---|---|---|",
+            "| شناسه | عبارت دقیق آغاز | عبارت دقیق پایان | مضمون دقیق این بازه | نوع پوشش | توضیح تدوین |",
+            "|---|---|---|---|---|---|",
         ]
-        for segment_id, start, end in segments:
+        for segment in segments:
+            if len(segment) == 3:
+                segment_id, start, end = segment
+                summary, coverage_type, note = (
+                    "Summary for this narration range",
+                    "A-Roll",
+                    "Keep A-Roll for this range",
+                )
+            elif len(segment) == 6:
+                segment_id, start, end, summary, coverage_type, note = segment
+            else:
+                raise ValueError("Coverage fixture rows must contain 3 or 6 fields.")
             lines.append(
-                f"| {segment_id} | {start} | {end} | A-Roll | Visual note |"
+                f"| {segment_id} | {start} | {end} | {summary} | {coverage_type} | {note} |"
             )
         (self.root / "02-editing-package.md").write_text(
             "\n".join(lines) + "\n", encoding="utf-8"
@@ -46,6 +57,7 @@ class ValidateArtifactsTests(unittest.TestCase):
         self.assertTrue(any("all three" in item for item in messages))
         self.assertTrue(any("coverage rows" in item for item in messages))
         self.assertTrue(any("before, between, or after" in item for item in messages))
+        self.assertTrue(any("do not prove that each visual note" in item for item in messages))
         package = (self.root / "02-editing-package.md").read_text(encoding="utf-8")
         self.assertNotIn("coverage manifest", package.lower())
 
@@ -151,6 +163,46 @@ class ValidateArtifactsTests(unittest.TestCase):
             ("S01", "Final sentence.", "Closing words."),
         ])
         with self.assertRaisesRegex(ValueError, "Duplicate coverage segment id"):
+            validate(self.root)
+
+    def test_bare_numeric_id_without_s_prefix_fails(self):
+        self.write_coverage_table([
+            ("01", "Opening sentence.", "Middle content."),
+            ("S02", "Final sentence.", "Closing words."),
+        ])
+        with self.assertRaisesRegex(ValueError, "Invalid coverage segment id"):
+            validate(self.root)
+
+    def test_non_contiguous_segment_ids_fail(self):
+        self.write_coverage_table([
+            ("S01", "Opening sentence.", "Middle content."),
+            ("S03", "Final sentence.", "Closing words."),
+        ])
+        with self.assertRaisesRegex(ValueError, "contiguous from S01"):
+            validate(self.root)
+
+    def test_empty_spoken_range_summary_fails(self):
+        self.write_coverage_table([
+            ("S01", "Opening sentence.", "Middle content.", "", "A-Roll", "Keep A-Roll."),
+            ("S02", "Final sentence.", "Closing words."),
+        ])
+        with self.assertRaisesRegex(ValueError, "empty spoken-range summary"):
+            validate(self.root)
+
+    def test_empty_coverage_type_fails(self):
+        self.write_coverage_table([
+            ("S01", "Opening sentence.", "Middle content.", "Opening and middle.", "", "Keep A-Roll."),
+            ("S02", "Final sentence.", "Closing words."),
+        ])
+        with self.assertRaisesRegex(ValueError, "empty coverage type"):
+            validate(self.root)
+
+    def test_empty_editing_note_fails(self):
+        self.write_coverage_table([
+            ("S01", "Opening sentence.", "Middle content.", "Opening and middle.", "A-Roll", ""),
+            ("S02", "Final sentence.", "Closing words."),
+        ])
+        with self.assertRaisesRegex(ValueError, "empty editing note"):
             validate(self.root)
 
 

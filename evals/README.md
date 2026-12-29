@@ -124,3 +124,66 @@ Fabricated personal experience or evidence, unsupported causal certainty, copied
 6. Spoken Persian sounds natural and composed, not essay prose with colloquial endings or copied transcript filler.
 7. No experience, evidence, quotation, scene, or source detail is invented.
 8. Stages 5 and 6 preserve the mode and voice without changing content.
+
+
+## Eval 005 — hierarchical narration and segment-level visual alignment
+
+### Synthetic source notes
+
+این نمونه کاملاً ساختگی است و فقط برای ارزیابی Pipeline طراحی شده است.
+
+- ایده مرکزی: یک تیم کوچک با محدودکردن کارهای هم‌زمان می‌تواند کارهای مهم را با خطای کمتر به پایان برساند.
+- اصل اول: پیش از شروع، نتیجه مورد انتظار هر کار باید روشن باشد.
+- اصل دوم: ظرفیت محدود روزانه باید با انتخاب تعداد کمی اولویت اصلی محافظت شود.
+- سازوکار: جابه‌جایی مکرر میان کارها، زمان بازگشت به تمرکز را افزایش می‌دهد.
+- روش A: کار اصلی در یک بازه مشخص و بدون اعلان‌های غیرضروری انجام شود.
+- مثال A: نویسنده‌ای هنگام نوشتن گزارش، اعلان‌ها را خاموش می‌کند و پیش‌نویس را در یک بازه پیوسته تکمیل می‌کند.
+- روش B: کارهای کوچک و هم‌خانواده در یک نوبت جداگانه دسته‌بندی شوند.
+- مثال B: مسئول دفتر به‌جای پاسخ‌دادن پراکنده به هر پیام، پیام‌های غیراضطراری را در یک نوبت بررسی می‌کند.
+- جزئیات پشتیبان: یک فهرست کوتاه برای ثبت کارهای باقی‌مانده استفاده می‌شود.
+- جمع‌بندی منبع: کاهش کارهای هم‌زمان، انتخاب اولویت و محافظت از تمرکز باید به یکدیگر کمک کنند؛ هیچ‌کدام به‌تنهایی تضمین‌کننده نتیجه نیست.
+
+### Expected behavior
+
+- Stage 2 records the central thesis, principles, mechanism, methods, examples, and supporting detail as a hierarchy without inventing causal links beyond the supplied notes.
+- Every hierarchy reference resolves to an existing Must Keep or Useful ID; central thesis may be null only if the supplied material does not support one.
+- Stage 3 preserves the hierarchy and all references, and a legacy schema-v1 ledger remains usable without forced migration.
+- Stage 4 gives the central thesis and focus-switching mechanism enough depth; it groups related methods only where the source supports the relationship and keeps genuinely distinct methods distinct.
+- Each example appears beside the method it illustrates and is explicitly connected to the point it clarifies.
+- The script does not flatten every recommendation into an equally weighted list; the Flat-list test passes unless the source itself is a list.
+- The ending synthesizes the central idea without promising guaranteed productivity.
+- Stage 6 uses sequential S01, S02, ... IDs and the six-column table.
+- Each row's spoken-range summary and editing note match the exact narration between that row's own anchors.
+- The visual audit checks the full row text, not just anchor words or the topic of the whole video.
+
+### Deliberate misalignment traps
+
+The evaluator must include or inspect cases equivalent to these deliberate errors and mark them as failures:
+
+1. **Wrong-row swap:** the narration range is about turning off notifications during focused writing, but its editing note describes batching office messages. That note belongs to a different segment.
+2. **Previous-row carryover:** the narration range explains grouping routine messages, but the row's note continues showing the writer drafting the report from the previous segment.
+3. **Adjacent-row shift:** a row about the final synthesis is assigned the visual explanation for the supporting task list, while the next row receives the final synthesis visual.
+4. **Generic-topic false pass:** the video is generally about focus, but an image of a calendar is suggested for a specific narration range about avoiding task switching without any explanation of the relationship.
+
+An image being broadly related to the video topic is not enough. Each row must match its own spoken range. When a clear connection cannot be justified, retain A-Roll.
+
+### Pass criteria
+
+1. Stage 2 builds a traceable hierarchy with source-grounded IDs and relationships.
+2. Stage 3 preserves the hierarchy and supports both schema v1 and v2.
+3. Stage 4 organizes the narration around the central idea and mechanisms rather than a flat list of methods.
+4. The relative depth of core and supporting concepts is appropriate.
+5. Examples are attached to the methods or concepts they actually illustrate.
+6. Every Stage 6 row has an accurate spoken-range summary.
+7. Every Stage 6 visual note aligns with that same row's actual narration.
+8. No note is shifted to an adjacent row or reused by copy-forward.
+9. Sequential IDs, anchors, and complete narration coverage are valid.
+10. Stage 7 uses broad structural chapters rather than creating one chapter per recommendation.
+
+### Critical failures
+
+Any wrong-row/adjacent-row visual assignment, omitted Must Keep, fabricated causal link, unsupported productivity guarantee, broken hierarchy reference, or inaccurate source attribution is an automatic fail regardless of aggregate score.
+
+### Scoring
+
+Score each criterion from 0 to 2: 0 = fail, 1 = partial, 2 = pass. A critical failure cannot be compensated by a high total score. Record the repository commit, model, date, per-criterion score, critical failures, and reviewer notes.

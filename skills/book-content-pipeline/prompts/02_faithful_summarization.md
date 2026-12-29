@@ -120,7 +120,7 @@
 
 **۲. `INTERNAL_CONTINUITY_LEDGER`** — یک YAML فشرده و غیرقابل‌نمایش در خروجی نهایی کاربر با این ساختار:
 ```yaml
-schema_version: 1
+schema_version: 2
 source_scope: selected_ocr_notes
 must_keep:
   - id: MK001
@@ -135,9 +135,20 @@ useful:
 continuity:
   - term: "اصطلاح/نام ثابت"
     meaning_in_source: "معنای قابل پشتیبانی از متن"
+content_hierarchy:
+  central_thesis: null
+  core_principles: []
+  mechanisms: []
+  methods_or_procedures: []
+  examples_or_evidence: []
+  supporting_details: []
+  unclassified: []
+  relationships: []
 ```
 
-فقط موارد واقعی و مستند را ثبت کن؛ سهمیه یا مفهوم تازه نساز. هر Must Keep باید شناسه یکتا و anchor قابل جستجو داشته باشد. `summary_coverage` را صادقانه تعیین کن. Ledger جایگزین متن منبع یا خلاصه نیست و نباید به گزارش عمومی تبدیل شود. مرحله سوم باید هم متن خلاصه و هم این ledger را دریافت کند.
+Ledger نسخه ۲، علاوه بر اولویت Must Keep و Useful، سلسله‌مراتب محتوای قابل مشاهده در همین گزیده‌ها را ثبت می‌کند. شناسه‌های hierarchy باید به شناسه‌های واقعی Must Keep یا Useful اشاره کنند؛ دو سر هر رابطه نیز باید شناسه معتبر باشند. اگر ایده مرکزی از منبع قابل تشخیص نیست، مقدار آن null است. فهرست‌های فاقد عضو خالی می‌مانند و unclassified برای مواردی است که نقششان روشن نیست. یک مفهوم می‌تواند چند نقش داشته باشد، اما تکرار غیرضروری نساز.
+
+نقش‌ها را فقط بر اساس محتوا تعیین کن: ایده مرکزی، اصول، سازوکارها، روش‌ها، مثال‌ها/شواهد و جزئیات پشتیبان. رابطه‌های مجاز فقط explains، supports، illustrates، depends_on و contrasts_with هستند و فقط با پشتوانه روشن منبع ثبت می‌شوند. `summary_coverage` را صادقانه تعیین کن. Ledger جایگزین متن منبع یا خلاصه نیست و نباید به گزارش عمومی تبدیل شود. مرحله سوم باید هم متن خلاصه و هم این ledger را دریافت کند.
 
 
 ### ورودی
