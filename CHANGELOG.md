@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — Book-summary narrative architecture and reference analysis
+- Added six conditional narrative architectures for Stage 4, selected from the book's observable intellectual structure rather than a fixed video template.
+- Added nine operational principles for concept completeness, evidence calibration, example function, cognitive load, concept relationships, comprehension-first ordering, and source-grounded applications.
+- Added an independent reference-analysis protocol for future book-summary video transcripts, with a 230-criterion observation framework and explicit out-of-scope handling.
+- Added synthetic manual evaluations for architecture selection, evidence/example handling, cognitive load, source-grounded applications, and analysis-mode boundaries.
+- Kept Stages 1–3, the selected Persian OCR-notes input contract, and the three final deliverables unchanged.
+- The analysis mode does not modify Skill or prompts until the user explicitly approves proposed changes.
+
+
 ## 0.6.0 — Hierarchical content and visual alignment audit
 - Added a schema-v2 content hierarchy to Stage 2 and explicit legacy schema-v1 preservation in Stage 3.
 - Updated Stage 4 to use source-grounded concept hierarchy for narrative weighting and grouping, with a flat-list quality check.
