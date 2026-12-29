@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 — Source-conflict safety and stricter validation
+- Added a structured `source_conflicts` ledger in Stage 2 with paired claims and exact source anchors; Stage 2 records candidates without resolving or deleting either claim.
+- Added Stage 3 conflict triage: contextually distinct, not a conflict, or unresolved; defined explicit actions to proceed with documented context, disclose both claims, track a non-material difference, or block for a user decision.
+- Added a pre-Stage-4 gate for material unresolved conflicts and required transparent narration instead of invented reconciliation when both claims can be disclosed.
+- Split Must Keep coverage into immutable `stage2_coverage` and separate `stage3_coverage`; preserved legacy `summary_coverage` and schema-v1 ledgers without forced migration.
+- Clarified practical-demonstration order: example-first or method-first is chosen based on comprehension needs and the source's reasoning order.
+- Tightened the Stage 6 validator to require exactly the six prescribed coverage columns in the required order.
+- Added automated cross-stage prompt-contract tests, three synthetic manual Evals (016–018), and CI triggers for `evals/**`.
+- Kept the selected Persian OCR-notes input contract, the core source-bounded roles of Stages 1–3, and exactly three final deliverables unchanged; added conflict tracking as a fidelity/integrity check within Stages 2–3.
+
 ## 0.8.0 — Practical, demonstrative, and iterative book-summary narration
 - Deepened Stage 4's source-grounded example principle: when a book links multiple cases to one framework, cases test, refine, or limit that model rather than merely decorate the script.
 - Operationalized source-supported methods and recommendations with purpose, context, actual steps, step functions, examples, and limitations only where the notes provide them.

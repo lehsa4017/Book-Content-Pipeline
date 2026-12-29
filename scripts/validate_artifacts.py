@@ -19,6 +19,15 @@ REQUIRED_FILES = (
     "03-youtube-seo-publishing.md",
 )
 
+REQUIRED_COVERAGE_HEADERS = (
+    "شناسه",
+    "عبارت دقیق آغاز",
+    "عبارت دقیق پایان",
+    "مضمون دقیق این بازه",
+    "نوع پوشش",
+    "توضیح تدوین",
+)
+
 EXECUTION_MARKER_RE = re.compile(
     r"\[(?:"
     r"مکث کوتاه|مکث تأکیدی|مکث|پایان بخش|"
@@ -69,19 +78,16 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
         if not cells:
             continue
         header = [re.sub(r"\s+", " ", cell).strip().lower() for cell in cells]
-        id_index = next((i for i, cell in enumerate(header) if "شناسه" in cell), None)
-        start_index = next((i for i, cell in enumerate(header) if "عبارت دقیق آغاز" in cell), None)
-        end_index = next((i for i, cell in enumerate(header) if "عبارت دقیق پایان" in cell), None)
-        summary_index = next((i for i, cell in enumerate(header) if "مضمون دقیق این بازه" in cell), None)
-        coverage_type_index = next((i for i, cell in enumerate(header) if "نوع پوشش" in cell), None)
-        note_index = next((i for i, cell in enumerate(header) if "توضیح تدوین" in cell), None)
-        if all(index is not None for index in (
-            id_index, start_index, end_index, summary_index, coverage_type_index, note_index
-        )):
-            matching_headers.append((
-                line_index, cells, id_index, start_index, end_index,
-                summary_index, coverage_type_index, note_index
-            ))
+        required_headers = tuple(item.lower() for item in REQUIRED_COVERAGE_HEADERS)
+        # A table containing all required labels but extra, duplicated, or reordered
+        # columns is a malformed coverage table, not a valid superset.
+        if set(required_headers).issubset(set(header)) and tuple(header) != required_headers:
+            fail(
+                "Coverage table must contain exactly the six required columns "
+                "in the prescribed order; extra, missing, duplicated, or reordered columns are not allowed."
+            )
+        if tuple(header) == required_headers:
+            matching_headers.append((line_index, cells, 0, 1, 2, 3, 4, 5))
 
     if not matching_headers:
         fail(
