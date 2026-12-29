@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — Hierarchical content and visual alignment audit
+- Added a schema-v2 content hierarchy to Stage 2 and explicit legacy schema-v1 preservation in Stage 3.
+- Updated Stage 4 to use source-grounded concept hierarchy for narrative weighting and grouping, with a flat-list quality check.
+- Added a row-level spoken summary, sequential S01 IDs, and a mandatory reverse semantic audit for Stage 6 visual notes.
+- Expanded the structural validator and unit tests for the six-column coverage table, sequential IDs, and required row content; clarified that semantic alignment still requires manual/model review.
+- Refined Stage 7 thumbnail style defaults and chapter granularity.
+- Added Eval 005 for hierarchical narration and segment-level visual alignment.
+
 ## 0.5.1 — Consistent genre routing and reference inventory
 - Corrected the source inventory to nine subtitle transcripts plus one non-substantive placeholder file.
 - Separated the stable channel voice from each video's dominant narrative mode across the script, narration, and architecture contracts.
