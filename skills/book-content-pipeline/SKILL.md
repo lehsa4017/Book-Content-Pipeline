@@ -76,6 +76,15 @@ description: Run the complete Persian selected-OCR-notes-to-YouTube pipeline. Pr
 
 هیچ مرحله‌ای را حذف، جابه‌جا یا با مرحله دیگر ادغام نکن. Stage 4 تنها مرحله‌ای است که معماری یوتیوبی و Hook/Intro/Retention را طراحی می‌کند. Stage 2 فقط خلاصه وفادار می‌سازد.
 
+### گیت پوشش معنایی و artifactهای Stage 4/6
+
+- در Ledger جدید، هر Must Keep می‌تواند `preservation_units[]` اختیاری داشته باشد. Stage 2 فقط اجزای دارای کارکرد مستقل و ضروری را ثبت می‌کند؛ تکرار لفظی یا مثال تزئینی را به واحد جدا تبدیل نکن. نبود این فیلد در Ledger قدیمی، مجوز ساخت واحد جدید یا migration اجباری نیست.
+- پیش از Stage 4، برای هر والد و هر واحد فرزند وضعیت `stage3_coverage` را جداگانه بخوان. اگر والد یا واحد ضروری `partial` یا `blocked` است، یا وضعیت/anchor لازم نامعتبر است، Stage 4 را اجرا نکن؛ Stage 3 را در محدوده مجاز اصلاح کن یا فقط تصمیم ضروری را از کاربر بگیر. `included` والد در صورت ناقص‌بودن هر واحد فرزند معتبر نیست.
+- Stage 4 علاوه بر اسکریپت، artifact داخلی واقعی `artifacts/stage-04/coverage-ledger.yaml` تولید می‌کند. برای تمام Must Keepها و preservation unitهای آن‌ها باید `stage4_coverage: included`، `coverage_mode` معتبر و `script_anchor` دقیق ثبت شده باشد. پوشش ادغام‌شده فقط وقتی پذیرفته است که کارکرد مستقل واحد از بین نرفته باشد. اگر هر مورد partial/missing است، Stage 4 را اصلاح و دوباره ممیزی کن؛ اگر پوشش وفادارانه ممکن نیست، آن را blocked نگه دار و به Stage 5 نرو.
+- فایل coverage-ledger یک artifact داخلی است: مسیر، hash خروجی، نسخه schema و وابستگی‌هایش را در manifest/checkpoint ثبت کن؛ به ورودی Stage 5 فقط اسکریپت بده، نه YAML. در صورت تغییر اسکریپت یا Ledger Stage 3، ledger Stage 4 و تمام مراحل وابسته را stale کن.
+- Stage 6 در گذر اول باید coverage-ledger Stage 4 را همراه دو متن کامل Stage 4/5 بخواند و انتقال هر واحد را در `artifacts/stage-06-audit/equivalence-ledger.yaml` ثبت کند. `preserved` فقط با anchor واقعی Stage 5 و حفظ همان کارکرد معنایی مجاز است. حذف/تضعیف واحد ضروری `blocking` است؛ مورد مبهم `needs_review` باقی می‌ماند و مانع نهایی‌شدن Stage 6/7 است. نگاشت واحدها به گفتار/ردیف‌ها می‌تواند many-to-many باشد.
+- ممیزی source-to-script در Stage 4 و ممیزی script-to-narration در Stage 6 دو کنترل مستقل‌اند؛ موفقیت یکی جای دیگری را نمی‌گیرد. این artifactهای داخلی خروجی چهارم کاربر نیستند و قرارداد دقیقاً سه خروجی نهایی ثابت می‌ماند.
+
 ## نگهداری artifactها و حفاظت از متن
 
 - خروجی کامل هر مرحله را به‌عنوان artifact مستقل و نسخه‌دار نگه دار؛ به‌ویژه Stage 4 و Stage 5.
@@ -100,6 +109,7 @@ runs/<run_id>/
   artifacts/stage-02/continuity-ledger.yaml
   artifacts/stage-03/coherent-summary.md
   artifacts/stage-04/youtube-script.md
+  artifacts/stage-04/coverage-ledger.yaml
   artifacts/stage-05/final-narration.md
   artifacts/stage-06-audit/stage4-structure-map.md
   artifacts/stage-06-audit/equivalence-ledger.yaml
@@ -110,7 +120,7 @@ runs/<run_id>/
 
 - این ساختار را واقعاً در workspace ایجاد کن؛ صرفاً نوشتن مسیر در متن به معنی ذخیره نیست. فایل ورودی را فقط در فضای کاری کاربر و با حفظ نسخه اصلی نگه دار؛ آن را به GitHub یا سرویس بیرونی منتقل نکن.
 - `manifest.json` حداقل شامل `schema_version`, `run_id`, `created_at`, `updated_at`, `source_scope`, `source_sha256`, `prompt_versions`, `stage_status`, `artifact_paths`, `input_hashes`, `output_hashes`, `dependencies` و `next_action` باشد.
-- خروجی‌های گذر اول Stage 6 (`stage4-structure-map.md` و `equivalence-ledger.yaml`) را پیش از ساخت پکیج تدوین ذخیره کن؛ اگر اختلاف مسدودکننده وجود دارد، Stage 6/7 را `blocked` نگه دار.
+- خروجی‌های داخلی Stage 4 (`youtube-script.md` و `coverage-ledger.yaml`) را با hash و dependency مستقل ذخیره کن؛ خروجی‌های گذر اول Stage 6 (`stage4-structure-map.md` و `equivalence-ledger.yaml`) را پیش از ساخت پکیج تدوین ذخیره کن؛ اگر اختلاف مسدودکننده وجود دارد، Stage 6/7 را `blocked` نگه دار.
 - پس از هر chunk و هر مرحله، artifact کامل را ذخیره کن، hash واقعی بگیر، ledger/manifest را به‌روز کن و یک checkpoint نسخه‌دار بساز. checkpoint اجباری است، نه مشروط به احتمال ادامه در جلسه دیگر.
 - خروجی ناقص را `complete` علامت نزن. وضعیت‌های `pending`, `in_progress`, `complete`, `blocked`, `stale` مجازند.
 - هنگام Resume، hash منبع، نسخه prompt، hash ورودی و artifactهای خروجی را با manifest تطبیق بده. اگر ورودی یا prompt یک مرحله تغییر کرده، همان مرحله و تمام وابستگی‌های پایین‌دستی آن را `stale` کن و فقط آن‌ها را دوباره اجرا کن.
@@ -126,7 +136,7 @@ runs/<run_id>/
 برای هر اجرا یک ledger فشرده با این فیلدها نگه دار:
 - `run_id`: شناسه یکتا برای همین اجرای کتاب/ورودی.
 - `source_scope`: نام کتاب/نویسنده در صورت ارائه؛ برای ورودی این پروژه مقدار معمول `selected_ocr_notes` است و هرگز به‌طور پیش‌فرض `full_book` نیست.
-- `must_keep[]`: شناسه، مفهوم، دلیل ضرورت، anchor منبع، وابستگی‌ها، `stage2_coverage` و `stage3_coverage` به‌صورت مجزا، و وضعیت پوشش در Stage 4.
+- `must_keep[]`: شناسه، مفهوم، دلیل ضرورت، anchor منبع، وابستگی‌ها، `stage2_coverage` و `stage3_coverage` به‌صورت مجزا؛ در صورت وجود، `preservation_units[]` شامل شناسه، role، شرح مستقل، anchor، دلیل استقلال و وضعیت‌های مستقل Stage 2/3. وضعیت Stage 4 در artifact جداگانه ثبت می‌شود و با وضعیت والد جایگزین نمی‌شود.
 - `prompt_versions[]`: نسخه یا hash پرامپت هر مرحله.
 - `chunks[]`: برای هر قطعه `id`, `source_start`, `source_end`, `stage1_status`, `stage2_status`, `stage3_status`.
 - `continuity[]`: مفاهیم/اصطلاحات ثابت، نام‌ها، ارجاع‌ها و وابستگی‌هایی که بین قطعات ادامه دارند.
@@ -169,6 +179,7 @@ artifacts:
   stage2_ledger: "<actual path or unavailable>"
   stage3: "<actual path or unavailable>"
   stage4: "<actual path or unavailable>"
+  stage4_coverage: "<actual path or unavailable>"
   stage5: "<actual path or unavailable>"
   stage6: "<actual path or unavailable>"
   stage7: "<actual path or unavailable>"
@@ -194,6 +205,8 @@ required_user_decisions: []
 پس از آماده‌سازی پیش‌نویس Stage 5، کل متن را برای نام‌ها و اصطلاحات دارای تلفظ ضروریِ نامعلوم بررسی کن. همه موارد را یکجا در یک سؤال تجمیعی از کاربر بپرس؛ سؤال‌های تکی و پیاپی ممنوع‌اند. تا دریافت پاسخ، نریشن نهایی را تحویل نده و تلفظ را حدس نزن. این گیت پس از Stage 5 و پیش از تأیید Stage 5/ورود به Stage 6 اجرا می‌شود؛ با گیت ابهام محتوایی پیش از Stage 4 اشتباه نشود.
 
 ## گیت اختلاف اسکریپت/نریشن و وضعیت تحویل
+
+پس از مرحله ششم، علاوه بر اختلاف‌های محتوایی معمول، `equivalence-ledger.yaml` را برای تمام Must Keepها و preservation unitها بررسی کن. هر واحد باید به anchor مشخصی در Stage 4 و Stage 5 متصل شده باشد. فقط موارد `transfer_status: preserved` همراه `audit_status: pass` قابل تأییدند؛ `partial`, `missing`, `needs_review` یا `blocking` مانع نهایی‌سازی هستند.
 
 پس از مرحله ششم، نتیجه تطبیق معنایی Stage 4 و Stage 5 را بررسی کن:
 - اگر اختلاف مهمی در ادعا، مثال، داستان، نتیجه یا ترتیب استدلال ثبت شده، Stage 6 و Stage 7 را به‌عنوان خروجی نهایی تأیید نکن.
@@ -238,8 +251,9 @@ Validator پایتون در `scripts/validate_artifacts.py` یک ابزار کم
 ## گیت نهایی کنترل کیفیت پیش از تحویل
 
 پس از تولید سه artifact و پیش از تحویل، این کنترل‌ها را انجام بده:
-1. تمام Must Keepها در Stage 4 پوشش روشن دارند؛ `stage2_coverage` و `stage3_coverage` جداگانه حفظ شده‌اند و هیچ تعارض مسدودکننده حل‌نشده‌ای وارد Stage 4 نشده است.
-2. Stage 5 معنا، ادعاها، مثال‌ها و ترتیب استدلال Stage 4 را تغییر نداده است.
+1. تمام Must Keepها و، در صورت وجود، تمام preservation unitهای مستقل در Stage 4 با anchor و شاهد مشخص `stage4_coverage: included` دارند؛ والد ناقص به‌عنوان included علامت نخورده، `stage2_coverage` و `stage3_coverage` جداگانه حفظ شده‌اند و هیچ تعارض مسدودکننده حل‌نشده‌ای وارد Stage 4 نشده است.
+2. ممیزی مستقل Stage 6 نشان می‌دهد هر Must Keep و preservation unit از Stage 4 به Stage 5 منتقل شده است: تمام ردیف‌های لازم در equivalence ledger باید `transfer_status: preserved` و `audit_status: pass` داشته باشند؛ هر حذف، تضعیف یا ابهام مسدودکننده مانع تحویل است.
+3. Stage 5 معنا، ادعاها، مثال‌ها و ترتیب استدلال Stage 4 را تغییر نداده است.
 3. در Stage 6، هر ردیف به‌صورت مستقل با گفتار بین anchorهای خودش تطبیق داده شده و visual-alignment-ledger همه ردیف‌ها را با وضعیت `pass` ثبت می‌کند؛ موارد unresolved نباید پنهان شوند.
 4. عنوان و Thumbnail با محتوای واقعی و شروع نریشن سازگارند.
 5. فصل‌بندی Stage 7 سطح‌بالا و متناسب با بخش‌های بزرگ روایت است، نه فهرستی از هر روش و پاراگراف.

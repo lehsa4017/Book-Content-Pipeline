@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0 — Traceable semantic coverage
+- Added optional source-anchored preservation units beneath Must Keep items without forcing fixed counts or over-splitting repetitive restatements.
+- Added independent Stage 2/Stage 3 unit coverage and parent-status derivation while retaining legacy ledger compatibility.
+- Added a persisted Stage 4 source-to-script coverage ledger and a Stage 6 script-to-narration transfer audit.
+- Added Eval 019 for semantic-unit preservation and run-to-run coverage stability, plus a contextual initiation-versus-sustained-focus case in Eval 016.
+- Added static cross-stage contract tests and aligned pull-request CI path filters to include evals/**.
+- Kept the selected OCR-notes input contract, seven-stage order, and exactly three final user deliverables unchanged.
+
 ## 0.9.0 — Source-conflict safety and stricter validation
 - Added a structured `source_conflicts` ledger in Stage 2 with paired claims and exact source anchors; Stage 2 records candidates without resolving or deleting either claim.
 - Added Stage 3 conflict triage: contextually distinct, not a conflict, or unresolved; defined explicit actions to proceed with documented context, disclose both claims, track a non-material difference, or block for a user decision.

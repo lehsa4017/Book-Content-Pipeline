@@ -1,7 +1,8 @@
 """Cross-stage prompt contract checks.
 
-These tests verify that the prompts and orchestrator agree on shared ledger
-fields and blocking decisions. They do not simulate or certify LLM behavior.
+These tests verify that prompts and the orchestrator agree on shared ledger
+fields, semantic coverage artifacts, and blocking decisions. They do not
+simulate or certify LLM behavior.
 """
 from pathlib import Path
 import unittest
@@ -21,7 +22,12 @@ class PromptContractTests(unittest.TestCase):
         cls.stage2 = read_prompt("02_faithful_summarization.md")
         cls.stage3 = read_prompt("03_coherence_repair.md")
         cls.stage4 = read_prompt("04_youtube_script.md")
+        cls.stage6 = read_prompt("06_video_production_package.md")
         cls.skill = (ROOT / "skills" / "book-content-pipeline" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        cls.evals = (ROOT / "evals" / "README.md").read_text(encoding="utf-8")
+        cls.workflow = (ROOT / ".github" / "workflows" / "validate.yml").read_text(
             encoding="utf-8"
         )
 
@@ -66,6 +72,52 @@ class PromptContractTests(unittest.TestCase):
     def test_legacy_ledger_coverage_alias_is_preserved(self):
         self.assertIn("Ledger قدیمی فقط `summary_coverage` دارد", self.stage3)
         self.assertIn("آن را حذف یا rename نکن", self.stage3)
+
+    def test_stage2_defines_optional_semantic_preservation_units(self):
+        for field in ("preservation_units:", "semantic_unit:", "why_independent:",
+                      "method_step", "diagnostic_test"):
+            self.assertIn(field, self.stage2)
+        self.assertIn("تعداد ثابت یا حداقل اجباری", self.stage2)
+        self.assertIn("بازگویی هم‌معنا را واحد تازه نکن", self.stage2)
+
+    def test_stage3_verifies_units_without_mutating_stage2(self):
+        self.assertIn("preservation_unit", self.stage3)
+        self.assertIn("stage3_coverage", self.stage3)
+        self.assertIn("stage2_coverage", self.stage3)
+        self.assertIn("والد blocked است", self.stage3)
+        self.assertIn("migration اجباری انجام نده", self.stage3)
+
+    def test_stage4_persists_a_separate_coverage_ledger(self):
+        self.assertIn("artifacts/stage-04/coverage-ledger.yaml", self.stage4)
+        self.assertIn("stage4_coverage", self.stage4)
+        self.assertIn("script_anchor", self.stage4)
+        self.assertIn("coverage_mode", self.stage4)
+        self.assertIn("INTERNAL_STAGE4_COVERAGE_LEDGER", self.stage4)
+        self.assertIn("FINAL_SCRIPT", self.stage4)
+
+    def test_skill_gates_and_tracks_stage4_coverage_artifact(self):
+        self.assertIn("artifacts/stage-04/coverage-ledger.yaml", self.skill)
+        self.assertIn("stage4_coverage", self.skill)
+        self.assertIn("stage4_coverage: included", self.skill)
+        self.assertIn("source-to-script", self.skill)
+
+    def test_stage6_audits_each_semantic_unit_into_narration(self):
+        for field in ("BEGIN_STAGE4_COVERAGE_LEDGER", "preservation_unit",
+                      "stage5_anchor", "transfer_status", "equivalence-ledger.yaml"):
+            self.assertIn(field, self.stage6)
+        self.assertIn("نگاشت یک‌به‌یک نساز", self.stage6)
+        self.assertIn("audit_status", self.stage6)
+
+    def test_eval019_and_contextual_start_focus_case_exist(self):
+        self.assertIn("Eval 019 — Semantic Preservation Units and Run-to-Run Coverage Stability",
+                      self.evals)
+        self.assertIn("Synthetic source notes C — initiation technique vs sustained focus",
+                      self.evals)
+        self.assertIn("دو اجرای مستقل", self.evals)
+
+    def test_eval_docs_trigger_on_pull_requests(self):
+        pull_request_paths = self.workflow.split("pull_request:", 1)[1]
+        self.assertIn('"evals/**"', pull_request_paths)
 
 
 if __name__ == "__main__":
