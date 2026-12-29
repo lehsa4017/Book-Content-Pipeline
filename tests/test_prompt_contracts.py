@@ -27,6 +27,7 @@ class PromptContractTests(unittest.TestCase):
 
     def test_stage2_records_distinct_coverage_and_conflict_candidates(self):
         self.assertIn("stage2_coverage: included | partial | missing", self.stage2)
+        self.assertNotIn("summary_coverage", self.stage2)
         for field in ("source_conflicts:", "conflict_kind:", "claim_a:", "claim_b:",
                       "source_anchor:", "stage2_assessment: candidate"):
             self.assertIn(field, self.stage2)
