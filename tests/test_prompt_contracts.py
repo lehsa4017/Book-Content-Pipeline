@@ -90,7 +90,7 @@ class PromptContractTests(unittest.TestCase):
     def test_stage4_persists_a_separate_coverage_ledger(self):
         self.assertIn("artifacts/stage-04/coverage-ledger.yaml", self.stage4)
         self.assertIn("stage4_coverage", self.stage4)
-        self.assertIn("script_anchor", self.stage4)
+        self.assertIn("script_anchors", self.stage4)
         self.assertIn("coverage_mode", self.stage4)
         self.assertIn("INTERNAL_STAGE4_COVERAGE_LEDGER", self.stage4)
         self.assertIn("FINAL_SCRIPT", self.stage4)
@@ -99,11 +99,12 @@ class PromptContractTests(unittest.TestCase):
         self.assertIn("artifacts/stage-04/coverage-ledger.yaml", self.skill)
         self.assertIn("stage4_coverage", self.skill)
         self.assertIn("stage4_coverage: included", self.skill)
+        self.assertIn("script_anchors", self.skill)
         self.assertIn("source-to-script", self.skill)
 
     def test_stage6_audits_each_semantic_unit_into_narration(self):
         for field in ("BEGIN_STAGE4_COVERAGE_LEDGER", "preservation_unit",
-                      "stage5_anchor", "transfer_status", "equivalence-ledger.yaml"):
+                      "stage5_anchors", "stage4_anchors", "transfer_status", "equivalence-ledger.yaml"):
             self.assertIn(field, self.stage6)
         self.assertIn("نگاشت یک‌به‌یک نساز", self.stage6)
         self.assertIn("audit_status", self.stage6)

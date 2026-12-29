@@ -289,9 +289,9 @@
 پیش از تحویل اسکریپت، همه Must Keepهای Ledger مرحله سوم را یک‌به‌یک بررسی کن. اگر موردی `preservation_units` دارد، تک‌تک واحدهای آن نیز الزام مستقل پوشش‌اند؛ حضور مضمون کلی والد برای اثبات حضور واحد فرزند کافی نیست. یک جمله/بخش می‌تواند چند واحد را پوشش دهد و یک واحد نیز ممکن است برای بیان دقیق به بیش از یک محل نیاز داشته باشد؛ نگاشت یک‌به‌یک یا تعداد ثابت تحمیل نکن.
 
 برای هر والد و هر واحد:
-- متن واقعی اسکریپت نهایی را بررسی و یک `script_anchor` کوتاه، دقیق و عیناً قابل یافتن ثبت کن.
+- متن واقعی اسکریپت نهایی را بررسی و تمام `script_anchors` لازم را به‌صورت آرایه‌ای از عبارت‌های کوتاه، دقیق و عیناً قابل یافتن ثبت کن؛ اگر یک anchor تمام محتوای لازم را پوشش می‌دهد، فقط همان را بنویس.
 - `coverage_mode` را `explicit` (بیان مستقیم) یا `integrated` (ادغام معتبر در توضیح/روایت بزرگ‌تر) تعیین کن. ادغام فقط وقتی معتبر است که کارکرد و تفاوت معنایی واحد از بین نرفته باشد.
-- `stage4_coverage` یکی از `included`, `partial`, `missing`, `blocked` باشد. فقط `included` همراه anchor دقیق و دلیل کوتاه مجاز به عبور است.
+- `stage4_coverage` یکی از `included`, `partial`, `missing`, `blocked` باشد. فقط `included` همراه یک یا چند anchor دقیق و دلیل کوتاه مجاز به عبور است.
 - اگر پوشش partial یا missing است، اسکریپت را اصلاح کن و دوباره ممیزی کن؛ حذف واحد برای روانی، کوتاهی، تعداد بخش یا جلوگیری از تکرار مجاز نیست. اگر افزودن آن بدون جعل یا تحریف ممکن نیست، مورد را blocked کن و از ورود به Stage 5 جلوگیری کن.
 - برای Ledger قدیمی یا Must Keep فاقد واحد فرزند، پوشش سطح والد را با همین قاعده ثبت کن؛ واحدهای فرضی نساز.
 
@@ -306,7 +306,8 @@ must_keep:
     stage4_coverage: included | partial | missing | blocked
     coverage_mode: explicit | integrated
     source_anchor: "anchor والد از Ledger"
-    script_anchor: "عبارت دقیق از اسکریپت نهایی"
+    script_anchors:
+      - "عبارت دقیق اول از اسکریپت نهایی"
     coverage_evidence: "دلیل کوتاه انطباق"
     preservation_units:
       - preservation_unit_id: PU001
@@ -314,7 +315,8 @@ must_keep:
         stage4_coverage: included | partial | missing | blocked
         coverage_mode: explicit | integrated
         source_anchor: "anchor دقیق همان واحد"
-        script_anchor: "عبارت دقیق از اسکریپت نهایی"
+        script_anchors:
+          - "عبارت دقیق اول از اسکریپت نهایی"
         coverage_evidence: "دلیل کوتاه حفظ کارکرد مستقل"
 ```
 
