@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — Practical, demonstrative, and iterative book-summary narration
+- Deepened Stage 4's source-grounded example principle: when a book links multiple cases to one framework, cases test, refine, or limit that model rather than merely decorate the script.
+- Operationalized source-supported methods and recommendations with purpose, context, actual steps, step functions, examples, and limitations only where the notes provide them.
+- Added conditional practical demonstrations that clarify how an idea or method works without presenting hypotheticals as evidence or inventing host experience.
+- Added fair educational contrast for beliefs or methods the source itself discusses; prohibited strawmen, false binaries, and absolute claims of superiority.
+- Added a conditional failure-to-learning loop that distinguishes diagnosis and deliberate adjustment from blind repetition or universal persistence advice.
+- Added five original synthetic manual evaluations (011–015) for operational application, demonstration, fair contrast, iterative learning, and model-testing across cases.
+- Documented that these transferable patterns were adapted by user approval from seven cross-genre reference transcripts; they are not direct evidence about book-summary format and activate only when the book source supports them.
+- Kept Stages 1–3, the selected Persian OCR-notes input contract, and the three final deliverables unchanged.
+
 ## 0.7.0 — Book-summary narrative architecture and reference analysis
 - Added six conditional narrative architectures for Stage 4, selected from the book's observable intellectual structure rather than a fixed video template.
 - Added nine operational principles for concept completeness, evidence calibration, example function, cognitive load, concept relationships, comprehension-first ordering, and source-grounded applications.
