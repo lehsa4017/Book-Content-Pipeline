@@ -71,6 +71,7 @@ class ValidateArtifactsTests(unittest.TestCase):
         self.assertTrue(any("coverage rows" in item for item in messages))
         self.assertTrue(any("before, between, or after" in item for item in messages))
         self.assertTrue(any("do not prove that each visual note" in item for item in messages))
+        self.assertTrue(any(item.startswith("SKIP: internal Stage 4/6 ledgers") for item in messages))
         package = (self.root / "02-editing-package.md").read_text(encoding="utf-8")
         self.assertNotIn("coverage manifest", package.lower())
 
@@ -363,6 +364,22 @@ class ValidateArtifactsTests(unittest.TestCase):
         stage6 = self.run_dir / "artifacts" / "stage-06-audit"
         stage4.mkdir(parents=True, exist_ok=True)
         stage6.mkdir(parents=True, exist_ok=True)
+        stage1 = self.run_dir / "artifacts" / "stage-01"
+        stage5 = self.run_dir / "artifacts" / "stage-05"
+        stage1.mkdir(parents=True, exist_ok=True)
+        stage5.mkdir(parents=True, exist_ok=True)
+        (stage1 / "cleaned-notes.md").write_text(
+            "Direct selected OCR evidence.\\n"
+            "A source anchor for the parent.\\n"
+            "A direct anchor for the unit.",
+            encoding="utf-8",
+        )
+        (stage4 / "youtube-script.md").write_text(
+            "A source-grounded claim.", encoding="utf-8"
+        )
+        (stage5 / "final-narration.md").write_text(
+            "A source-grounded claim.", encoding="utf-8"
+        )
         for key, path in (
             ("source", stage4 / "source-fidelity-ledger.yaml"),
             ("coverage", stage4 / "coverage-ledger.yaml"),
@@ -395,6 +412,46 @@ class ValidateArtifactsTests(unittest.TestCase):
         self.write_internal_ledgers(source=documents["source"])
         with self.assertRaisesRegex(ValueError, "cannot pass"):
             validate_internal_ledgers(self.run_dir)
+
+    def test_source_fidelity_source_anchor_must_exist_in_stage1_artifact(self):
+        documents = self._valid_internal_ledgers()
+        documents["source"]["claims"][0]["source_anchor"] = "Invented OCR evidence."
+        self.write_internal_ledgers(source=documents["source"])
+        with self.assertRaisesRegex(ValueError, "source_anchor does not resolve"):
+            validate_internal_ledgers(self.run_dir)
+
+    def test_coverage_source_anchor_must_exist_in_stage1_artifact(self):
+        documents = self._valid_internal_ledgers()
+        documents["coverage"]["must_keep"][0]["source_anchor"] = "Invented parent evidence."
+        self.write_internal_ledgers(coverage=documents["coverage"])
+        with self.assertRaisesRegex(ValueError, "source_anchor does not resolve"):
+            validate_internal_ledgers(self.run_dir)
+
+    def test_coverage_script_anchor_must_exist_in_stage4_script(self):
+        documents = self._valid_internal_ledgers()
+        documents["coverage"]["must_keep"][0]["script_anchors"] = ["Invented script phrase."]
+        self.write_internal_ledgers(coverage=documents["coverage"])
+        with self.assertRaisesRegex(ValueError, "script_anchors\\[1\\] does not resolve"):
+            validate_internal_ledgers(self.run_dir)
+
+    def test_equivalence_stage5_anchor_must_exist_in_stage5_narration(self):
+        documents = self._valid_internal_ledgers()
+        documents["equivalence"]["items"][0]["stage5_anchors"] = ["Invented narration phrase."]
+        self.write_internal_ledgers(equivalence=documents["equivalence"])
+        with self.assertRaisesRegex(ValueError, "stage5_anchors\\[1\\] does not resolve"):
+            validate_internal_ledgers(self.run_dir)
+
+    def test_missing_canonical_text_artifacts_fail_closed(self):
+        for relative_path in (
+            "artifacts/stage-01/cleaned-notes.md",
+            "artifacts/stage-04/youtube-script.md",
+            "artifacts/stage-05/final-narration.md",
+        ):
+            with self.subTest(path=relative_path):
+                self.write_internal_ledgers()
+                (self.run_dir / relative_path).unlink()
+                with self.assertRaisesRegex(ValueError, "Missing required run artifact"):
+                    validate_internal_ledgers(self.run_dir)
 
     def test_coverage_parent_cannot_pass_with_incomplete_child(self):
         documents = self._valid_internal_ledgers()
