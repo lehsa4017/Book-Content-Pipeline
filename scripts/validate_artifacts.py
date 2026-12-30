@@ -119,6 +119,16 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
                 break
             continue
         if len(cells) != len(header_cells):
+            next_index = line_index + 1
+            while next_index < len(lines) and not lines[next_index].strip():
+                next_index += 1
+            next_cells = _split_markdown_table_row(lines[next_index]) if next_index < len(lines) else []
+            is_next_table = (
+                len(next_cells) == len(cells)
+                and all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in next_cells)
+            )
+            if is_next_table:
+                break
             fail("Coverage table row has a different number of columns than its header.")
         segment_id = cells[id_index].strip()
         if not re.fullmatch(r"S\d{2,}", segment_id):
