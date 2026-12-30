@@ -122,6 +122,19 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
             fail("Coverage table row has a different number of columns than its header.")
         segment_id = cells[id_index].strip()
         if not re.fullmatch(r"S\d{2,}", segment_id):
+            # A different Markdown table may follow the coverage table. Detect its
+            # header by the separator on the next non-empty line; malformed coverage
+            # rows without that structure still fail.
+            next_index = delimiter_index + 2 + len(segments)
+            while next_index < len(lines) and not lines[next_index].strip():
+                next_index += 1
+            next_cells = _split_markdown_table_row(lines[next_index]) if next_index < len(lines) else []
+            is_next_table = (
+                len(next_cells) == len(cells)
+                and all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in next_cells)
+            )
+            if is_next_table:
+                break
             fail(f"Invalid coverage segment id in table; expected S01, S02, ...: {segment_id!r}")
         segments.append({
             "id": segment_id,
