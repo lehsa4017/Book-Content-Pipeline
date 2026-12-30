@@ -167,6 +167,11 @@ class PromptContractTests(unittest.TestCase):
         self.assertIn("final_status: pass", self.stage6)
         self.assertIn("چند محل همچنان", self.stage6)
 
+    def test_skill_invokes_full_run_validation_for_internal_ledgers(self):
+        self.assertIn("--run-dir", self.skill)
+        self.assertIn("اعتبارسنجی شوند", self.skill)
+        self.assertIn("پیام `SKIP`", self.skill)
+
     def test_internal_ledger_schemas_and_statuses_are_explicit(self):
         self.assertIn("claims:", self.stage4)
         self.assertIn("final_status: pass | blocked", self.stage4)
