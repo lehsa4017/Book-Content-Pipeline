@@ -105,11 +105,14 @@ class PromptContractTests(unittest.TestCase):
         self.assertIn("source-to-script", self.skill)
 
     def test_stage6_audits_each_semantic_unit_into_narration(self):
-        for field in ("BEGIN_STAGE4_COVERAGE_LEDGER", "preservation_unit",
-                      "stage5_anchors", "stage4_anchors", "transfer_status", "equivalence-ledger.yaml"):
+        for field in ("BEGIN_STAGE4_SOURCE_FIDELITY_LEDGER", "BEGIN_STAGE4_COVERAGE_LEDGER",
+                      "preservation_unit", "stage5_anchors", "stage4_anchors",
+                      "transfer_status", "equivalence-ledger.yaml", "item_type: factual_claim"):
             self.assertIn(field, self.stage6)
         self.assertIn("نگاشت یک‌به‌یک نساز", self.stage6)
         self.assertIn("audit_status", self.stage6)
+        self.assertIn("visual-alignment-ledger.yaml", self.stage6)
+        self.assertIn("spoken_summary", self.stage6)
 
     def test_eval019_and_contextual_start_focus_case_exist(self):
         self.assertIn("Eval 019 — Semantic Preservation Units and Run-to-Run Coverage Stability",
@@ -166,6 +169,8 @@ class PromptContractTests(unittest.TestCase):
         self.assertIn("source-fidelity-ledger.yaml", self.stage6)
         self.assertIn("final_status: pass", self.stage6)
         self.assertIn("چند محل همچنان", self.stage6)
+        self.assertIn("<<<BEGIN_STAGE4_SOURCE_FIDELITY_LEDGER>>>", self.stage6)
+        self.assertIn("هر claim دقیقاً یک رکورد داشته باشد", self.stage6)
 
     def test_skill_invokes_full_run_validation_for_internal_ledgers(self):
         self.assertIn("--run-dir", self.skill)
@@ -194,8 +199,18 @@ class PromptContractTests(unittest.TestCase):
             "stage4_source_fidelity_ledger": "artifacts/stage-04/source-fidelity-ledger.yaml",
             "stage4_coverage_ledger": "artifacts/stage-04/coverage-ledger.yaml",
         }
-        self.assertEqual(manifest["artifact_paths"], expected_artifacts)
-        self.assertEqual(set(manifest["output_hashes"]), set(expected_artifacts))
+        self.assertEqual(
+            {key: manifest["artifact_paths"][key] for key in expected_artifacts},
+            expected_artifacts,
+        )
+        self.assertTrue({
+            "stage6_editing_package", "stage6_equivalence_ledger",
+            "stage6_visual_alignment_ledger",
+        }.issubset(manifest["artifact_paths"]))
+        self.assertTrue({
+            "stage6_editing_package", "stage6_equivalence_ledger",
+            "stage6_visual_alignment_ledger",
+        }.issubset(manifest["output_hashes"]))
 
         source_deps = set(manifest["dependencies"]["stage4_source_fidelity_ledger"])
         self.assertEqual(
@@ -214,6 +229,24 @@ class PromptContractTests(unittest.TestCase):
             "stage4_script", "stage4_source_fidelity_ledger",
             "stage4_coverage_ledger", "stage5_narration", "stage6", "stage7",
         }.issubset(source_invalidations))
+        for ledger_name in ("stage4_source_fidelity_ledger", "stage4_coverage_ledger"):
+            ledger_invalidations = set(manifest["invalidate_on_change"][ledger_name])
+            self.assertTrue({
+                "stage5_narration", "stage6_editing_package",
+                "stage6_equivalence_ledger", "stage6_visual_alignment_ledger", "stage7",
+            }.issubset(ledger_invalidations))
+
+        stage5_dependencies = set(manifest["dependencies"]["stage5_narration"])
+        self.assertTrue({
+            "stage4_script", "stage4_source_fidelity_ledger",
+            "stage4_coverage_ledger", "stage5_prompt",
+        }.issubset(stage5_dependencies))
+        stage6_dependencies = set(manifest["dependencies"]["stage6_equivalence_ledger"])
+        self.assertTrue({
+            "stage4_script", "stage5_narration", "stage4_source_fidelity_ledger",
+            "stage4_coverage_ledger", "stage6_prompt",
+        }.issubset(stage6_dependencies))
+
         script_invalidations = set(manifest["invalidate_on_change"]["stage4_script"])
         self.assertTrue({
             "stage4_source_fidelity_ledger", "stage4_coverage_ledger",
@@ -227,10 +260,10 @@ class PromptContractTests(unittest.TestCase):
         checkpoint = yaml.safe_load(checkpoint_yaml)
 
         self.assertEqual(checkpoint["stage4_gates"]["stage5_allowed"], False)
-        self.assertEqual(
-            set(checkpoint["output_hashes"]),
-            {"stage4_script", "stage4_source_fidelity_ledger", "stage4_coverage_ledger"},
-        )
+        self.assertTrue({
+            "stage4_script", "stage4_source_fidelity_ledger", "stage4_coverage_ledger",
+            "stage6_editing_package", "stage6_equivalence_ledger", "stage6_visual_alignment_ledger",
+        }.issubset(set(checkpoint["output_hashes"])))
         self.assertEqual(
             set(checkpoint["dependencies"]["stage4_source_fidelity_ledger"]),
             {"stage1_cleaned_source", "stage3_summary", "stage3_ledger",
@@ -240,6 +273,10 @@ class PromptContractTests(unittest.TestCase):
             set(checkpoint["dependencies"]["stage4_coverage_ledger"]),
             {"stage3_ledger", "stage4_script", "stage4_prompt"},
         )
+        self.assertTrue({
+            "stage4_script", "stage4_source_fidelity_ledger",
+            "stage4_coverage_ledger", "stage5_prompt",
+        }.issubset(set(checkpoint["dependencies"]["stage5_narration"])))
 
 
 if __name__ == "__main__":

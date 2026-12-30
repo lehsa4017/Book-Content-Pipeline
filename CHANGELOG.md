@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 — Stage 4/6 ledger integrity and traceability
+- Validate the Stage 6 Visual Alignment Ledger and require an exact one-to-one match with editing-table segment IDs and summaries.
+- Reject empty Source Fidelity claim sets and require every factual claim to be represented in Stage 6 Equivalence.
+- Require internal-ledger anchors to resolve exactly once in their canonical artifacts.
+- Add the missing Source Fidelity Ledger block to the Stage 6 first-pass input template.
+- Complete manifest/checkpoint dependency and invalidation contracts across Stage 4 ledgers, Stage 5 narration, Stage 6 package/audits, and Stage 7.
+- Align README and architecture documentation with the Stage 1 source and independent Stage 4/6 ledger gates; clarify that manifest/hash orchestration is not an executable engine.
+- Remove full transcript text files from the current repository tree and retain only abstracted protocol guidance.
+- Add regression coverage for the reported integrity gaps.
+
 ## 0.12.0 — Source-fidelity input contract and internal ledger validation
 - Made the cleaned Stage 1 OCR source an explicit, read-only Stage 4 input and required direct Stage 1 anchors as primary evidence.
 - Completed the Stage 4 manifest/checkpoint contract for both independent ledgers, including paths, output hashes, dependency tracking, stale invalidation, and the Stage 5 gate.

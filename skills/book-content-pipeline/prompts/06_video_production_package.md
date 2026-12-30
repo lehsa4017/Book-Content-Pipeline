@@ -84,6 +84,7 @@
 3. هر جفت قطعه را از نظر ادعا، مثال، داستان، عدد، نتیجه، ترتیب استدلال، تأکید و محتوای حذف/اضافه‌شده مقایسه کن. تفاوت صرفاً گفتاری را اختلاف محتوایی تلقی نکن.
 4. برای هر اختلاف، محل دقیق در هر دو artifact، شدت (`blocking`, `minor`) و تصمیم پیشنهادی را در ledger ممیزی ثبت کن. متن دقیق را نقل کن؛ از حافظه بازسازی نکن.
 5. برای تک‌تک Must Keepها و preservation unitهای موجود در ledger پوشش Stage 4، انتقال معنایی از اسکریپت به نریشن را جداگانه بررسی کن. anchor و دلیل Stage 4 را مبنا قرار بده؛ در Stage 5 تمام `stage5_anchors` لازم را به‌صورت آرایه‌ای از عبارت‌های دقیق و عیناً قابل یافتن ثبت کن و مشخص کن مفهوم/کارکرد واحد واقعاً حفظ شده، تضعیف شده یا حذف شده است. تفاوت صرفاً نحوی/گفتاری شکست نیست.
+5الف. علاوه بر این موارد، تمام claimهای Source Fidelity Ledger را به‌صورت رکورد مستقل `item_type: factual_claim` در Equivalence Ledger ثبت کن. `item_id` همان `claim_id` و `parent_must_keep_id: null` است؛ `stage4_anchors` باید anchor همان claim در اسکریپت و `stage5_anchors` عبارت‌های دقیق نریشن باشند. حفظ قید، عدد، دامنه و عدم‌قطعیت ادعا الزامی است؛ هر claim دقیقاً یک رکورد داشته باشد و شناسه‌ها در کل ledger یکتا باشند.
 6. نتیجه را در `artifacts/stage-06-audit/equivalence-ledger.yaml` با ساختار زیر ثبت کن. برای هر مورد فیلدهای لازم را کامل کن؛ `stage4_anchors` باید از anchorهای همان مورد در coverage ledger آمده باشد و `parent_must_keep_id` برای preservation unit به یک Must Keep واقعی اشاره کند:
 ```yaml
 schema_version: 1
@@ -100,7 +101,7 @@ items:
     audit_status: pass | needs_review | blocking
     evidence: "شاهد کوتاه انتقال یا حذف/تضعیف"
 ```
-برای هر preservation unit نیز یک رکورد مستقل با `item_type: preservation_unit` و `parent_must_keep_id: MK001` بساز. `item_id` در کل آرایه یکتا باشد. `stage4_anchors` همیشه غیرخالی است؛ `stage5_anchors` برای `preserved` و `partial` غیرخالی و برای `missing` خالی است. `audit_status: pass` فقط همراه `transfer_status: preserved` مجاز است. مقدار top-level برابر `blocking` است اگر حداقل یک مورد blocking باشد؛ در غیر این صورت اگر موردی needs_review باشد، `needs_review` و فقط وقتی تمام itemها pass هستند، `pass` ثبت کن. یک قطعه گفتار می‌تواند چند واحد را پوشش دهد و یک واحد می‌تواند به بیش از یک anchor نیاز داشته باشد؛ نگاشت یک‌به‌یک نساز.
+برای هر preservation unit نیز یک رکورد مستقل با `item_type: preservation_unit` و `parent_must_keep_id: MK001` بساز. برای هر factual claim نیز رکورد مستقل با `item_type: factual_claim`، `parent_must_keep_id: null` و `item_id` برابر `claim_id` بساز. `item_id` در کل آرایه یکتا باشد. `stage4_anchors` همیشه غیرخالی است؛ `stage5_anchors` برای `preserved` و `partial` غیرخالی و برای `missing` خالی است. `audit_status: pass` فقط همراه `transfer_status: preserved` مجاز است. مقدار top-level برابر `blocking` است اگر حداقل یک مورد blocking باشد؛ در غیر این صورت اگر موردی needs_review باشد، `needs_review` و فقط وقتی تمام itemها pass هستند، `pass` ثبت کن. یک قطعه گفتار می‌تواند چند واحد را پوشش دهد و یک واحد می‌تواند به بیش از یک anchor نیاز داشته باشد؛ نگاشت یک‌به‌یک نساز.
 7. حذف یا تضعیف معنایی یک واحد ضروری، `blocking` است. ابهام در انطباق که هنوز قابل تصمیم‌گیری نیست `needs_review` است؛ هیچ واحدی را بدون شاهد pass نکن. اگر حتی یک مورد blocking یا needs_review باقی ماند، پکیج نهایی را تأیید نکن و Stage 7 را متوقف نگه دار.
 8. یک `STAGE4_STRUCTURE_MAP` فشرده بساز: ترتیب بخش‌ها، هدف روایی هر بخش، نقاط تأکید و شناسه قطعه‌های Stage 4. این نقشه جایگزین artifact کامل Stage 4 برای ممیزی نیست؛ فقط ورودی کمکی گذر دوم است.
 9. اگر اختلاف محتوایی دیگری میان Stage 4 و Stage 5 وجود دارد، شدت آن را نیز ثبت کن.
@@ -131,7 +132,18 @@ items:
 
 در پایان، همه ردیف‌ها را یک بار به ترتیب بخوان تا خطای جابه‌جایی تدریجی توضیحات یا off-by-one نیز کشف شود. ممیزی انتقال preservation unitها به نریشن از جدول تصویری مستقل است؛ ردیف تدوین جایگزین equivalence ledger نیست و هر دو کنترل باید جداگانه پاس شوند. هر ردیف ناسازگار را اصلاح و دوباره ممیزی کن؛ اگر ارتباط قابل دفاع پیدا نشد، آن را به A-Roll تغییر بده.
 
-نتیجه این ممیزی را در artifact داخلی `artifacts/stage-06-audit/visual-alignment-ledger.yaml` ذخیره کن. برای هر شناسه حداقل این فیلدها را ثبت کن: `segment_id`, `spoken_summary`, `visual_decision`, `alignment_reason`, `audit_status` (یکی از `pass` یا `needs_review`). این ledger گزارش داخلی است و نباید به سه فایل نهایی یا جدول تدوین اضافه شود. اگر ردیفی `needs_review` باقی ماند، پکیج را بدون پنهان‌کردن مشکل نهایی تأیید نکن.
+نتیجه این ممیزی را در artifact داخلی `artifacts/stage-06-audit/visual-alignment-ledger.yaml` با ساختار زیر ذخیره کن:
+```yaml
+schema_version: 1
+audit_status: pass | needs_review
+items:
+  - segment_id: S01
+    spoken_summary: "عین مضمون ثبت‌شده در ردیف متناظر جدول تدوین"
+    visual_decision: "A-Roll یا تصمیم بصری مشخص"
+    alignment_reason: "دلیل روشن ارتباط تصمیم با همین بازه گفتار"
+    audit_status: pass | needs_review
+```
+برای هر شناسه جدول دقیقاً یک رکورد بساز؛ شناسه مفقود، اضافی یا تکراری مجاز نیست. `spoken_summary` باید با ستون «مضمون دقیق این بازه» همان ردیف یکسان باشد. top-level فقط وقتی pass است که تمام ردیف‌ها pass باشند؛ در غیر این صورت needs_review. این ledger داخلی است و نباید به سه فایل نهایی اضافه شود. اگر ردیفی needs_review باقی ماند، Stage 6/7 را تأیید نکن.
 
 ## قالب خروجی — یک فایل مستقل و کاربردی پکیج تدوین
 
@@ -195,6 +207,11 @@ items:
 <<<BEGIN_FINAL_SCRIPT>>>
 [artifact کامل مرحله چهارم؛ در صورت طولانی‌بودن، با شناسه قطعات ذخیره‌شده بازیابی شود]
 <<<END_FINAL_SCRIPT>>>
+
+### Ledger وفاداری منبع Stage 4 — فقط در گذر اول الزامی
+<<<BEGIN_STAGE4_SOURCE_FIDELITY_LEDGER>>>
+[محتوای کامل artifacts/stage-04/source-fidelity-ledger.yaml؛ final_status باید pass باشد]
+<<<END_STAGE4_SOURCE_FIDELITY_LEDGER>>>
 
 ### Ledger پوشش معنایی Stage 4 — فقط در گذر اول الزامی
 <<<BEGIN_STAGE4_COVERAGE_LEDGER>>>
