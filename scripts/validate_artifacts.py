@@ -386,6 +386,8 @@ def _read_artifact_text(path: Path, label: str) -> str:
 def _require_anchor_in_artifact(anchor: object, artifact_text: str, label: str) -> None:
     """Require a ledger anchor to resolve literally in its canonical text artifact."""
     normalized_anchor = normalize_text(_require_text(anchor, label))
+    if not normalized_anchor or not any(_is_word_char(char) for char in normalized_anchor):
+        fail(f"{label} is empty or non-verbal after normalization.")
     if not _find_anchor_occurrences(artifact_text, normalized_anchor):
         fail(f"{label} does not resolve to its canonical artifact.")
 
