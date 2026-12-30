@@ -369,9 +369,9 @@ class ValidateArtifactsTests(unittest.TestCase):
         stage1.mkdir(parents=True, exist_ok=True)
         stage5.mkdir(parents=True, exist_ok=True)
         (stage1 / "cleaned-notes.md").write_text(
-            "Direct selected OCR evidence.\\n"
-            "A source anchor for the parent.\\n"
-            "A direct anchor for the unit.",
+            """Direct selected OCR evidence.
+A source anchor for the parent.
+A direct anchor for the unit.""",
             encoding="utf-8",
         )
         (stage4 / "youtube-script.md").write_text(
