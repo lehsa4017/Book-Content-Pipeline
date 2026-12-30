@@ -72,15 +72,15 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
     """Read the one Stage 6 human-readable table that carries narration anchors."""
     lines = editing_text.splitlines()
     matching_headers: list[tuple[int, list[str], int, int, int, int, int, int]] = []
+    required_headers = tuple(item.lower() for item in REQUIRED_COVERAGE_HEADERS)
 
     for line_index, line in enumerate(lines):
         cells = _split_markdown_table_row(line)
         if not cells:
             continue
-        header = [re.sub(r"\s+", " ", cell).strip().lower() for cell in cells]
-        required_headers = tuple(item.lower() for item in REQUIRED_COVERAGE_HEADERS)
+        header = tuple(re.sub(r"\s+", " ", cell).strip().lower() for cell in cells)
         # A table containing all required labels but extra, duplicated, or reordered
-        # columns is a malformed coverage table, not a valid superset.
+        # columns is malformed rather than a valid superset.
         if set(required_headers).issubset(set(header)) and header != required_headers:
             fail(
                 "Coverage table must contain exactly the six required columns "
