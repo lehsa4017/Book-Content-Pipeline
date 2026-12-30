@@ -708,12 +708,12 @@ def _validate_visual_alignment_ledger(
         if not isinstance(item, dict):
             fail(f"{label} must be a YAML mapping.")
         _require_fields(
-            item, ("segment_id", "spoken_summary", "visual_decision", "alignment_reason", "audit_status"), label
+            item, ("segment_id", "spoken_summary", "editing_note", "visual_decision", "alignment_reason", "audit_status"), label
         )
         segment_id = _require_id(item["segment_id"], f"{label} segment_id")
         if segment_id in seen:
             fail(f"Duplicate Visual Alignment segment_id: {segment_id}")
-        for field in ("spoken_summary", "visual_decision", "alignment_reason"):
+        for field in ("spoken_summary", "editing_note", "visual_decision", "alignment_reason"):
             _require_text(item[field], f"{label} {field}")
         status = _require_choice(item["audit_status"], {"pass", "needs_review"}, f"{label} audit_status")
         statuses.append(status)
@@ -731,6 +731,11 @@ def _validate_visual_alignment_ledger(
             if normalize_text(seen[segment_id]["spoken_summary"]) != normalize_text(segment["summary"]):
                 fail(
                     f"Visual Alignment item {segment_id} spoken_summary does not match "
+                    "the corresponding editing-table row."
+                )
+            if normalize_text(seen[segment_id]["editing_note"]) != normalize_text(segment["note"]):
+                fail(
+                    f"Visual Alignment item {segment_id} editing_note does not match "
                     "the corresponding editing-table row."
                 )
 
