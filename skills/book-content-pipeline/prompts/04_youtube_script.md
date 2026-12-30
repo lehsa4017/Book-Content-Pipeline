@@ -372,7 +372,7 @@ must_keep:
 
 ### قالب خروجی
 
-دو artifact مستقل تولید کن: (۱) اسکریپت کامل و نهایی به زبان تعیین‌شده در بخش «زبان و مخاطب»، بدون گزارش/عنوان تحلیلی/نقشه ساختار/مقدمه مکالمه‌ای/دستور تصویری؛ (۲) ledger داخلی پوشش معنایی با قالب بالا. اسکریپت باید به‌تنهایی artifact `artifacts/stage-04/youtube-script.md` باشد و ledger باید جداگانه در `artifacts/stage-04/coverage-ledger.yaml` ذخیره شود. اگر رابط اجرا هر دو را در یک پاسخ متنی برمی‌گرداند، آن‌ها را با مرزهای دقیق `INTERNAL_STAGE4_COVERAGE_LEDGER` و `FINAL_SCRIPT` جدا کن و هنگام ذخیره‌سازی در دو فایل مستقل قرار بده. ledger بخشی از نریشن و یکی از سه خروجی نهایی نیست. خروجی اسکریپت مستقیماً ورودی Stage 5 است.
+سه artifact مستقل تولید کن: (۱) اسکریپت کامل و نهایی به زبان تعیین‌شده در بخش «زبان و مخاطب»، بدون گزارش/عنوان تحلیلی/نقشه ساختار/مقدمه مکالمه‌ای/دستور تصویری؛ (۲) `source-fidelity-ledger.yaml`؛ (۳) `coverage-ledger.yaml` با قالب بالا. اسکریپت باید به‌تنهایی artifact `artifacts/stage-04/youtube-script.md` باشد؛ دو ledger باید جداگانه در `artifacts/stage-04/source-fidelity-ledger.yaml` و `artifacts/stage-04/coverage-ledger.yaml` ذخیره شوند. اگر رابط اجرا هر دو را در یک پاسخ متنی برمی‌گرداند، آن‌ها را با مرزهای دقیق `INTERNAL_SOURCE_FIDELITY_LEDGER`، `INTERNAL_STAGE4_COVERAGE_LEDGER` و `FINAL_SCRIPT` جدا کن و هنگام ذخیره‌سازی در سه فایل مستقل قرار بده. ledger بخشی از نریشن و یکی از سه خروجی نهایی نیست. خروجی اسکریپت مستقیماً ورودی Stage 5 است.
 
 
 ### ورودی
