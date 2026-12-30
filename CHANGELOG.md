@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — Independent source-fidelity audit
+- Added a separate Stage 4 source-fidelity audit against the cleaned selected OCR notes and approved Stage 2/3 artifacts; unsupported claims must be removed or blocked.
+- Kept source fidelity distinct from Must Keep coverage and Stage 6 script-to-narration transfer checks.
+- Added an internal source-fidelity ledger and included it in the orchestrator's Stage 4 dependencies/checkpoint.
+- Hardened the structural validator to tolerate blank lines within the coverage table and normalize common Arabic alef variants.
+- Added regression tests for the validator edge cases.
+- No mandatory Stage 3 approval gate or automatic timestamp generation was added.
+
 ## 0.10.0 — Traceable semantic coverage
 - Added optional source-anchored preservation units beneath Must Keep items without forcing fixed counts or over-splitting repetitive restatements.
 - Added independent Stage 2/Stage 3 unit coverage and parent-status derivation while retaining legacy ledger compatibility.
