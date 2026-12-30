@@ -113,6 +113,8 @@ class PromptContractTests(unittest.TestCase):
         self.assertIn("audit_status", self.stage6)
         self.assertIn("visual-alignment-ledger.yaml", self.stage6)
         self.assertIn("spoken_summary", self.stage6)
+        self.assertIn("editing_note", self.stage6)
+        self.assertIn("توضیح تدوین", self.stage6)
 
     def test_eval019_and_contextual_start_focus_case_exist(self):
         self.assertIn("Eval 019 — Semantic Preservation Units and Run-to-Run Coverage Stability",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1 — Visual alignment row-level consistency
+- Require each Visual Alignment Ledger item to repeat the exact editing-table note for its segment; validate the note against the matching row alongside the segment ID and spoken summary.
+- Add regression coverage for mismatched visual-ledger editing notes and align the Stage 6 prompt, README, and architecture documentation.
+
 ## 0.13.0 — Stage 4/6 ledger integrity and traceability
 - Validate the Stage 6 Visual Alignment Ledger and require an exact one-to-one match with editing-table segment IDs and summaries.
 - Reject empty Source Fidelity claim sets and require every factual claim to be represented in Stage 6 Equivalence.
