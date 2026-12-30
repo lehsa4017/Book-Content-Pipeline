@@ -121,5 +121,14 @@ class PromptContractTests(unittest.TestCase):
         self.assertIn('"evals/**"', pull_request_paths)
 
 
+    def test_stage4_separates_source_fidelity_from_coverage(self):
+        self.assertIn("source-fidelity-ledger.yaml", self.stage4)
+        self.assertIn("unsupported", self.stage4)
+        self.assertIn("faithful_paraphrase", self.stage4)
+        self.assertIn("source-fidelity-ledger.yaml", self.skill)
+        self.assertIn("source-fidelity", self.skill)
+        self.assertIn("Eval 020 — Source Fidelity", self.evals)
+
+
 if __name__ == "__main__":
     unittest.main()
