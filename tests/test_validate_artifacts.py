@@ -529,6 +529,16 @@ A direct anchor for the unit.""",
         with self.assertRaisesRegex(ValueError, "Duplicate Stage 4 ledger ID"):
             validate_internal_ledgers(self.run_dir)
 
+    def test_equivalence_requires_every_source_fidelity_claim(self):
+        documents = self._valid_internal_ledgers()
+        documents["equivalence"]["items"] = [
+            item for item in documents["equivalence"]["items"]
+            if item["item_type"] != "factual_claim"
+        ]
+        self.write_internal_ledgers(equivalence=documents["equivalence"])
+        with self.assertRaisesRegex(ValueError, "missing Stage 4 coverage item"):
+            validate_internal_ledgers(self.run_dir)
+
     def test_equivalence_parent_reference_must_resolve(self):
         documents = self._valid_internal_ledgers()
         documents["equivalence"]["items"][1]["parent_must_keep_id"] = "MK999"
