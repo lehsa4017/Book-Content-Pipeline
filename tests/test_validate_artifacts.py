@@ -573,6 +573,12 @@ A direct anchor for the unit.""",
     def test_visual_alignment_editing_note_must_match_its_table_row(self):
         documents = self._valid_internal_ledgers()
         documents["visual"]["items"][0]["editing_note"] = "Use unrelated archival footage"
+        self.write_coverage_table([
+            ("S01", "Opening sentence.", "Middle content.",
+             "Opening sentence. Middle content.", "A-Roll", "Keep A-Roll for this range"),
+            ("S02", "Final sentence.", "Closing words.",
+             "Final sentence. Closing words.", "A-Roll", "Keep A-Roll for this range"),
+        ])
         self.write_internal_ledgers(visual=documents["visual"])
         with self.assertRaisesRegex(ValueError, "editing_note does not match"):
             validate(self.root, run_dir=self.run_dir)
