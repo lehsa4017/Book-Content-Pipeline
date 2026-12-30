@@ -81,12 +81,12 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
         required_headers = tuple(item.lower() for item in REQUIRED_COVERAGE_HEADERS)
         # A table containing all required labels but extra, duplicated, or reordered
         # columns is a malformed coverage table, not a valid superset.
-        if set(required_headers).issubset(set(header)) and tuple(header) != required_headers:
+        if set(required_headers).issubset(set(header)) and header != required_headers:
             fail(
                 "Coverage table must contain exactly the six required columns "
                 "in the prescribed order; extra, missing, duplicated, or reordered columns are not allowed."
             )
-        if tuple(header) == required_headers:
+        if header == required_headers:
             matching_headers.append((line_index, cells, 0, 1, 2, 3, 4, 5))
 
     if not matching_headers:
@@ -112,12 +112,12 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
     segments: list[dict[str, str]] = []
     for line in lines[delimiter_index + 1:]:
         if not line.strip():
-            if segments:
-                break
             continue
         cells = _split_markdown_table_row(line)
         if not cells:
-            break
+            if segments:
+                break
+            continue
         if len(cells) != len(header_cells):
             fail("Coverage table row has a different number of columns than its header.")
         segment_id = cells[id_index].strip()
@@ -146,6 +146,8 @@ def _fold_char(char: str) -> str:
         return "ی"
     if char == "ك":
         return "ک"
+    if char in ("أ", "إ", "آ", "ٱ"):
+        return "ا"
     if char == "\u200c":
         return " "
     if unicodedata.category(char) in ("Mn", "Me"):
@@ -262,7 +264,7 @@ def validate(output_dir: Path) -> list[str]:
     )
     messages.append(
         "LIMIT: structural checks do not prove that each visual note semantically matches its own narration range, "
-        "nor do they prove source fidelity or Stage 4/5 equivalence; a separate human/model audit is required."
+        "nor do they prove source fidelity or Stage 4/5 equivalence; independent evidence-based audits are required."
     )
     return messages
 
