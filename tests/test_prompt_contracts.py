@@ -7,6 +7,8 @@ simulate or certify LLM behavior.
 from pathlib import Path
 import unittest
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPTS = ROOT / "skills" / "book-content-pipeline" / "prompts"
@@ -174,6 +176,65 @@ class PromptContractTests(unittest.TestCase):
             self.assertIn(status, self.stage4)
         for status in ("preserved", "partial", "missing", "needs_review", "blocking"):
             self.assertIn(status, self.stage6)
+
+
+    def test_manifest_stage4_dependencies_and_invalidation_are_connected(self):
+        manifest_section = self.skill.split("برای اینکه dependencyها قابل آزمون باشند", 1)[1]
+        fence = chr(96) * 3
+        manifest_yaml = manifest_section.split(fence + "yaml", 1)[1].split(fence, 1)[0]
+        manifest = yaml.safe_load(manifest_yaml)
+
+        expected_artifacts = {
+            "stage4_script": "artifacts/stage-04/youtube-script.md",
+            "stage4_source_fidelity_ledger": "artifacts/stage-04/source-fidelity-ledger.yaml",
+            "stage4_coverage_ledger": "artifacts/stage-04/coverage-ledger.yaml",
+        }
+        self.assertEqual(manifest["artifact_paths"], expected_artifacts)
+        self.assertEqual(set(manifest["output_hashes"]), set(expected_artifacts))
+
+        source_deps = set(manifest["dependencies"]["stage4_source_fidelity_ledger"])
+        self.assertEqual(
+            source_deps,
+            {"stage1_cleaned_source", "stage3_summary", "stage3_ledger",
+             "stage4_script", "stage4_prompt"},
+        )
+        coverage_deps = set(manifest["dependencies"]["stage4_coverage_ledger"])
+        self.assertEqual(
+            coverage_deps,
+            {"stage3_ledger", "stage4_script", "stage4_prompt"},
+        )
+
+        source_invalidations = set(manifest["invalidate_on_change"]["stage1_cleaned_source"])
+        self.assertTrue({
+            "stage4_script", "stage4_source_fidelity_ledger",
+            "stage4_coverage_ledger", "stage5_narration", "stage6", "stage7",
+        }.issubset(source_invalidations))
+        script_invalidations = set(manifest["invalidate_on_change"]["stage4_script"])
+        self.assertTrue({
+            "stage4_source_fidelity_ledger", "stage4_coverage_ledger",
+            "stage5_narration", "stage6", "stage7",
+        }.issubset(script_invalidations))
+
+    def test_checkpoint_gate_and_hashes_match_the_manifest_artifacts(self):
+        checkpoint_section = self.skill.split("### قالب checkpoint نسخه‌دار", 1)[1]
+        fence = chr(96) * 3
+        checkpoint_yaml = checkpoint_section.split(fence + "yaml", 1)[1].split(fence, 1)[0]
+        checkpoint = yaml.safe_load(checkpoint_yaml)
+
+        self.assertEqual(checkpoint["stage4_gates"]["stage5_allowed"], False)
+        self.assertEqual(
+            set(checkpoint["output_hashes"]),
+            {"stage4_script", "stage4_source_fidelity_ledger", "stage4_coverage_ledger"},
+        )
+        self.assertEqual(
+            set(checkpoint["dependencies"]["stage4_source_fidelity_ledger"]),
+            {"stage1_cleaned_source", "stage3_summary", "stage3_ledger",
+             "stage4_script", "stage4_prompt"},
+        )
+        self.assertEqual(
+            set(checkpoint["dependencies"]["stage4_coverage_ledger"]),
+            {"stage3_ledger", "stage4_script", "stage4_prompt"},
+        )
 
 
 if __name__ == "__main__":

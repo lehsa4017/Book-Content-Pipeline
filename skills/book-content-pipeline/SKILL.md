@@ -122,6 +122,73 @@ runs/<run_id>/
 - این ساختار را واقعاً در workspace ایجاد کن؛ صرفاً نوشتن مسیر در متن به معنی ذخیره نیست. فایل ورودی را فقط در فضای کاری کاربر و با حفظ نسخه اصلی نگه دار؛ آن را به GitHub یا سرویس بیرونی منتقل نکن.
 - `manifest.json` حداقل شامل `schema_version`, `run_id`, `created_at`, `updated_at`, `source_scope`, `source_sha256`, `prompt_versions`, `stage_status`, `artifact_paths`, `input_hashes`, `output_hashes`, `dependencies` و `next_action` باشد.
 - هر سه artifact مرحله چهارم (`youtube-script.md`، `source-fidelity-ledger.yaml` و `coverage-ledger.yaml`) را با مسیر canonical، `schema_version`، `output_hashes` و dependencyهای مستقل در manifest ثبت کن. برای `artifact_paths` و `output_hashes` از کلیدهای `stage4_script`، `stage4_source_fidelity_ledger` و `stage4_coverage_ledger` استفاده کن. dependencyهای source-fidelity باید دست‌کم شامل hash متن پاک‌سازی‌شده Stage 1، خلاصه و Ledger مرحله سوم، اسکریپت نهایی Stage 4 و نسخه پرامپت Stage 4 باشند؛ dependencyهای coverage باید شامل Ledger مرحله سوم، اسکریپت نهایی Stage 4 و نسخه پرامپت Stage 4 باشند. هر تغییر منبع باید از مسیر زنجیره وابستگی، هر دو ledger را stale کند؛ تغییر متن Stage 3 یا اسکریپت Stage 4 نیز باید ledgerهای وابسته و مراحل بعدی را stale کند. خروجی‌های گذر اول Stage 6 (`stage4-structure-map.md` و `equivalence-ledger.yaml`) را پیش از ساخت پکیج تدوین ذخیره کن؛ اگر اختلاف مسدودکننده یا نیازمند بازبینی وجود دارد، Stage 6/7 را `blocked` نگه دار.
+
+- برای اینکه dependencyها قابل آزمون باشند، بخش Stage 4 در manifest باید این قرارداد کلید/وابستگی را دقیقاً دنبال کند؛ hashها مقدار واقعی SHA-256 هستند و هیچ placeholderای در run واقعی باقی نمی‌ماند:
+```yaml
+artifact_paths:
+  stage4_script: "artifacts/stage-04/youtube-script.md"
+  stage4_source_fidelity_ledger: "artifacts/stage-04/source-fidelity-ledger.yaml"
+  stage4_coverage_ledger: "artifacts/stage-04/coverage-ledger.yaml"
+input_hashes:
+  stage1_cleaned_source: "<SHA-256>"
+  stage3_summary: "<SHA-256>"
+  stage3_ledger: "<SHA-256>"
+  stage4_prompt: "<SHA-256>"
+output_hashes:
+  stage4_script: "<SHA-256>"
+  stage4_source_fidelity_ledger: "<SHA-256>"
+  stage4_coverage_ledger: "<SHA-256>"
+dependencies:
+  stage4_source_fidelity_ledger:
+    - stage1_cleaned_source
+    - stage3_summary
+    - stage3_ledger
+    - stage4_script
+    - stage4_prompt
+  stage4_coverage_ledger:
+    - stage3_ledger
+    - stage4_script
+    - stage4_prompt
+invalidate_on_change:
+  stage1_cleaned_source:
+    - stage2_summary
+    - stage3_summary
+    - stage3_ledger
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+  stage3_summary:
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+  stage3_ledger:
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+  stage4_script:
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+  stage4_prompt:
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+```
+در Resume، تغییر hash هر ورودی باید artifactهای وابسته در invalidate_on_change را stale کند؛ artifact stale یا hash ناسازگار هرگز برای عبور از Stage 5/6 پذیرفته نشود.
+
 - پس از هر chunk و هر مرحله، artifact کامل را ذخیره کن، hash واقعی بگیر، ledger/manifest را به‌روز کن و یک checkpoint نسخه‌دار بساز. checkpoint اجباری است، نه مشروط به احتمال ادامه در جلسه دیگر.
 - خروجی ناقص را `complete` علامت نزن. وضعیت‌های `pending`, `in_progress`, `complete`, `blocked`, `stale` مجازند.
 - هنگام Resume، hash منبع، نسخه prompt، hash ورودی و artifactهای خروجی را با manifest تطبیق بده. اگر ورودی یا prompt یک مرحله تغییر کرده، همان مرحله و تمام وابستگی‌های پایین‌دستی آن را `stale` کن و فقط آن‌ها را دوباره اجرا کن.
