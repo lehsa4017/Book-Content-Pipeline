@@ -257,5 +257,24 @@ class ValidateArtifactsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No human-readable coverage table|exactly the six required columns"):
             validate(self.root)
 
+
+    def test_blank_lines_inside_coverage_table_do_not_truncate_rows(self):
+        self.write_coverage_table([
+            ("S01", "Opening sentence.", "Middle content."),
+            ("S02", "Final sentence.", "Closing words."),
+        ])
+        path = self.root / "02-editing-package.md"
+        content = path.read_text(encoding="utf-8")
+        content = content.replace("| S01 |", "| S01 |").replace("\\n| S02 |", "\\n\\n| S02 |")
+        path.write_text(content, encoding="utf-8")
+        validate(self.root)
+
+    def test_arabic_alef_variants_are_normalized(self):
+        self.write_narration("إِنَّ آثَارَ أَحْمَدَ واضحة.")
+        self.write_coverage_table([
+            ("S01", "ان آثار", "احمد واضحة."),
+        ])
+        validate(self.root)
+
 if __name__ == "__main__":
     unittest.main()
