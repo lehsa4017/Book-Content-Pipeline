@@ -288,13 +288,31 @@
 
 پیش از ممیزی پوشش Must Keep، یک ممیزی جداگانه برای کشف محتوای افزوده‌شده به اسکریپت انجام بده. این ممیزی با ممیزی پوشش تفاوت دارد: coverage بررسی می‌کند چه چیزهای ضروری منتقل شده‌اند؛ source fidelity بررسی می‌کند آیا چیزی بدون پشتوانه به روایت اضافه شده است.
 
-- مرجع مقایسه: متن پاک‌سازی‌شده گزیده‌های OCR مرحله اول (فقط‌خواندنی)، خلاصه و Must Keepهای Stage 2، متن منسجم و Ledger مرحله 3، و اسکریپت نهایی Stage 4. متن OCR گزیده است؛ از آن درباره کل کتاب نتیجه‌گیری نکن.
+- مرجع اثبات هر ادعای واقعی فقط متن پاک‌سازی‌شده گزیده‌های OCR مرحله اول در ورودی `CLEANED_STAGE1_SOURCE` است و این ورودی فقط‌خواندنی است. هر claim با وضعیت `supported` یا `faithful_paraphrase` باید یک `source_anchor` مستقیم و قابل یافتن در همین متن Stage 1 داشته باشد و `source_stage: stage1_ocr` ثبت کند. خلاصه و Must Keepهای Stage 2، متن منسجم و Ledger مرحله 3 فقط برای یافتن claim، تعیین زمینه یا فهم زنجیره مفاهیم‌اند؛ هیچ‌کدام به‌تنهایی شاهد یا جایگزین anchor مستقیم Stage 1 نیستند. اگر claim به Stage 1 anchor مستقیم ندارد، آن را supported نکن؛ `unsupported` یا `ambiguous` ثبت کن. متن OCR گزیده است؛ از آن درباره کل کتاب نتیجه‌گیری نکن.
 - ممیزی را به‌صورت گذر بازبینی مستقل انجام بده: اسکریپت نهایی را از ابتدا و بندبه‌بند با شواهد منبع تطبیق بده؛ به یادداشت‌های تولید، ادعای خودت درباره منبع یا coverage-ledger به‌عنوان مدرک صحت تکیه نکن.
 - تمام ادعاهای واقعی، عددها، تاریخ‌ها، نقل‌قول‌ها، مثال‌ها/داستان‌ها، روابط علّی، تعمیم‌ها، محدودیت‌ها و نسبت‌دادن نظر به نویسنده را بررسی کن. بازنویسی و استنباط توضیحی فقط وقتی مجاز است که از گزیده‌ها به‌روشنی پشتیبانی شود؛ دانش عمومی مدل، جای شاهد منبع را نمی‌گیرد.
-- برای هر ادعای قابل ممیزی یکی از وضعیت‌های `supported`, `faithful_paraphrase`, `unsupported`, `ambiguous` را ثبت کن. برای موارد پشتیبانی‌شده، anchor اسکریپت و anchor دقیق گزیده/خلاصه را ثبت کن؛ برای paraphrase توضیح کوتاه بده که چرا معنا و دامنه ادعا تغییر نکرده است.
+- برای هر ادعای قابل ممیزی یکی از وضعیت‌های `supported`, `faithful_paraphrase`, `unsupported`, `ambiguous` را ثبت کن. برای موارد پشتیبانی‌شده، `script_anchor` و anchor مستقیم از `CLEANED_STAGE1_SOURCE` را همراه `source_stage: stage1_ocr` ثبت کن؛ هرگز anchor خلاصه یا Ledger مرحله 2/3 را به‌عنوان `source_anchor` ارائه نکن. برای paraphrase توضیح کوتاه بده که چرا معنا و دامنه ادعا تغییر نکرده است.
 - ادعای `unsupported` را حذف یا به بیان محدود و صادقانه‌ای تبدیل کن که شواهد واقعاً پشتیبانی می‌کنند؛ سپس ممیزی را دوباره اجرا کن. مورد `ambiguous` را با ادعای قطعی روایت نکن؛ اگر برای پیام اصلی ضروری است، blocked بماند و فقط تصمیم ضروری را از کاربر بپرس. موارد فرعی را حذف یا با قید روشن بیان کن.
 - اگر منبع فقط یک حکایت/مثال را گزارش می‌کند، آن را پژوهش یا اثبات علمی معرفی نکن. هم‌زمانی را علت قطعی، یک مورد را قاعده عمومی، یا ادعای نویسنده را حقیقت راستی‌آزمایی‌شده مستقل جلوه نده.
-- نتیجه را در artifact داخلی `artifacts/stage-04/source-fidelity-ledger.yaml` ثبت کن. این فایل شامل schema version، دامنه منبع، فهرست ادعاها با status و source/script anchors، اصلاحات انجام‌شده و وضعیت نهایی `pass` یا `blocked` باشد. فقط وقتی همه ادعاهای باقی‌مانده supported یا faithful_paraphrase هستند و ابهام مهم مسدودکننده وجود ندارد، وضعیت pass بده.
+- نتیجه را در artifact داخلی `artifacts/stage-04/source-fidelity-ledger.yaml` با ساختار زیر ثبت کن. `source_anchor` فقط وقتی وجود دارد که شاهد مستقیم Stage 1 پیدا شده باشد؛ برای ادعای فاقد شاهد، anchor ساختگی نساز. ادعاهای حذف‌شده/محدودشده را در `corrections` ثبت کن و ادعاهای باقی‌مانده در `claims` را دوباره ممیزی کن:
+```yaml
+schema_version: 1
+source_scope: selected_ocr_notes
+claims:
+  - claim_id: CLM001
+    status: supported | faithful_paraphrase | unsupported | ambiguous
+    script_anchor: "عبارت دقیق از اسکریپت نهایی"
+    source_stage: stage1_ocr
+    source_anchor: "عبارت دقیق از CLEANED_STAGE1_SOURCE"
+    evidence: "دلیل کوتاه و متناسب با دامنه ادعا"
+corrections:
+  - correction_id: FIX001
+    original_claim: "ادعای اصلاح‌شده"
+    action: removed | narrowed | qualified
+    reason: "دلیل اصلاح"
+final_status: pass | blocked
+```
+فیلدهای `claims` و `corrections` همیشه آرایه‌اند؛ اگر موردی وجود ندارد `[]` بنویس. شناسه‌های هر آرایه یکتا باشند. برای `supported` و `faithful_paraphrase`، `source_stage` باید دقیقاً `stage1_ocr` باشد و `source_anchor`، `script_anchor` و `evidence` غیرخالی باشند. فقط وقتی تمام claimهای باقی‌مانده supported یا faithful_paraphrase هستند و ابهام مهم مسدودکننده وجود ندارد، `final_status: pass` بده؛ در غیر این صورت `blocked` است.
 - این ممیزی مستقل از `coverage-ledger.yaml` است؛ موفقیت هرکدام جای دیگری را نمی‌گیرد. هر دو artifact داخلی‌اند و خروجی چهارم کاربر نیستند.
 
 ### ممیزی پوشش معنایی و artifact داخلی Stage 4
@@ -311,8 +329,9 @@
 این ممیزی باید در artifact داخلی واقعی `artifacts/stage-04/coverage-ledger.yaml` ذخیره شود، نه در متن اسکریپت یا فایل نهایی کاربر. قالب:
 
 ```yaml
-schema_version: 1
+schema_version: 2
 source_ledger_schema_version: 2 # مقدار واقعی را ثبت کن؛ برای Ledger قدیمی 1
+final_status: pass | blocked
 must_keep:
   - must_keep_id: MK001
     stage3_coverage: included
@@ -387,5 +406,13 @@ ledger داخلی تداوم و Must Keep مرحله سوم:
 <<<BEGIN_INTERNAL_CONTINUITY_LEDGER>>>
 [ledger کامل و به‌روزشده مرحله سوم]
 <<<END_INTERNAL_CONTINUITY_LEDGER>>>
+
+متن پاک‌سازی‌شده Stage 1 (ورودی اجباری، فقط‌خواندنی؛ تنها مرجع anchor مستقیم ادعاهای factual):
+
+<<<BEGIN_CLEANED_STAGE1_SOURCE>>>
+[متن کامل و پاک‌سازی‌شده گزیده‌نوت‌های OCR مرحله اول؛ اگر موجود نیست Stage 4 را متوقف کن]
+<<<END_CLEANED_STAGE1_SOURCE>>>
+
+اگر بلوک `CLEANED_STAGE1_SOURCE` موجود، کامل و قابل‌خواندن نیست، اسکریپت را به‌عنوان Stage 4 کامل اعلام نکن، `source-fidelity-ledger.yaml` را با `final_status: blocked` ثبت کن و Stage 5 را اجرا نکن. هیچ‌گاه این ورودی را از خلاصه یا Ledger مرحله 2/3 بازسازی نکن.
 
 اطلاعات اختیاری کانال/مخاطب/مدت هدف/CTA/تجربه واقعی را فقط اگر موجود است اضافه کن. نبودن آن‌ها را با حدس پر نکن.

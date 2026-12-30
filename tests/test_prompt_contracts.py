@@ -130,5 +130,51 @@ class PromptContractTests(unittest.TestCase):
         self.assertIn("Eval 020 — Source Fidelity", self.evals)
 
 
+    def test_stage4_requires_explicit_read_only_stage1_source(self):
+        self.assertIn("<<<BEGIN_CLEANED_STAGE1_SOURCE>>>", self.stage4)
+        self.assertIn("<<<END_CLEANED_STAGE1_SOURCE>>>", self.stage4)
+        self.assertIn("فقط‌خواندنی", self.stage4)
+        self.assertIn("اگر بلوک", self.stage4)
+        self.assertIn("Stage 5 را اجرا نکن", self.stage4)
+
+    def test_stage1_is_the_only_primary_source_fidelity_evidence(self):
+        self.assertIn("source_stage: stage1_ocr", self.stage4)
+        self.assertIn("anchor مستقیم", self.stage4)
+        self.assertIn("هیچ‌کدام به‌تنهایی شاهد", self.stage4)
+
+    def test_stage4_artifacts_have_manifest_hash_and_dependency_contracts(self):
+        for artifact in (
+            "artifacts/stage-04/youtube-script.md",
+            "artifacts/stage-04/source-fidelity-ledger.yaml",
+            "artifacts/stage-04/coverage-ledger.yaml",
+        ):
+            self.assertIn(artifact, self.skill)
+        for field in ("artifact_paths", "output_hashes", "dependencies",
+                      "stage4_source_fidelity_ledger", "stage4_coverage_ledger"):
+            self.assertIn(field, self.skill)
+        self.assertIn("stage5_allowed", self.skill)
+        self.assertIn("هر تغییر منبع", self.skill)
+
+    def test_stage5_requires_both_stage4_gates(self):
+        self.assertIn("هر دو ledger باید پیش از Stage 5", self.skill)
+        self.assertIn("final_status: pass", self.skill)
+        self.assertIn("ساختاری معتبر", self.skill)
+
+    def test_stage6_requires_source_fidelity_before_equivalence_audit(self):
+        self.assertIn("source-fidelity-ledger.yaml", self.stage6)
+        self.assertIn("final_status: pass", self.stage6)
+        self.assertIn("چند محل همچنان", self.stage6)
+
+    def test_internal_ledger_schemas_and_statuses_are_explicit(self):
+        self.assertIn("claims:", self.stage4)
+        self.assertIn("final_status: pass | blocked", self.stage4)
+        self.assertIn("schema_version: 2", self.stage4)
+        self.assertIn("items:", self.stage6)
+        for status in ("supported", "faithful_paraphrase", "unsupported", "ambiguous"):
+            self.assertIn(status, self.stage4)
+        for status in ("preserved", "partial", "missing", "needs_review", "blocking"):
+            self.assertIn(status, self.stage6)
+
+
 if __name__ == "__main__":
     unittest.main()

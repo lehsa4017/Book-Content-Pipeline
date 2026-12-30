@@ -57,7 +57,8 @@ Skill مرکزی skills/book-content-pipeline/SKILL.md را فعال کن و ی�
 پس از ذخیره سه فایل نهایی در یک پوشه، اجرا کن:
 
 ```bash
-python scripts/validate_artifacts.py /path/to/output
+python -m pip install -r requirements.txt
+python scripts/validate_artifacts.py /path/to/output --run-dir /path/to/run
 python -m unittest discover -s tests -v
 ```
 
@@ -68,7 +69,7 @@ Validator وجود سه فایل، جدول پوشش با دقیقاً شش ست
 - skills/book-content-pipeline/SKILL.md: ارکستراتور مرکزی
 - skills/book-content-pipeline/prompts/: هفت پرامپت اجرایی canonical و self-contained
 - prompts/: pointerهای سازگار برای مسیریابی به نسخه‌های canonical
-- scripts/validate_artifacts.py: اعتبارسنج ساختاری سه خروجی و anchorهای پوشش
+- scripts/validate_artifacts.py: اعتبارسنج ساختاری سه خروجی، نگاشت یکتای anchorها و سه ledger داخلی Stage 4/6
 - tests/: آزمون‌های واحد Validator و کنترل سازگاری قراردادهای بین پرامپت‌ها
 - scripts/validate_artifacts.py: جدول پوشش را با schema دقیقاً شش‌ستونی می‌سنجد
 - evals/README.md: ارزیابی رفتاری دستی با مثال‌های مصنوعی و بدون متن دارای حق نشر
