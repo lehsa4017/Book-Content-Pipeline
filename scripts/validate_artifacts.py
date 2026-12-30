@@ -72,21 +72,21 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
     """Read the one Stage 6 human-readable table that carries narration anchors."""
     lines = editing_text.splitlines()
     matching_headers: list[tuple[int, list[str], int, int, int, int, int, int]] = []
+    required_headers = tuple(item.lower() for item in REQUIRED_COVERAGE_HEADERS)
 
     for line_index, line in enumerate(lines):
         cells = _split_markdown_table_row(line)
         if not cells:
             continue
-        header = [re.sub(r"\s+", " ", cell).strip().lower() for cell in cells]
-        required_headers = tuple(item.lower() for item in REQUIRED_COVERAGE_HEADERS)
+        header = tuple(re.sub(r"\s+", " ", cell).strip().lower() for cell in cells)
         # A table containing all required labels but extra, duplicated, or reordered
-        # columns is a malformed coverage table, not a valid superset.
-        if set(required_headers).issubset(set(header)) and tuple(header) != required_headers:
+        # columns is malformed rather than a valid superset.
+        if set(required_headers).issubset(set(header)) and header != required_headers:
             fail(
                 "Coverage table must contain exactly the six required columns "
                 "in the prescribed order; extra, missing, duplicated, or reordered columns are not allowed."
             )
-        if tuple(header) == required_headers:
+        if header == required_headers:
             matching_headers.append((line_index, cells, 0, 1, 2, 3, 4, 5))
 
     if not matching_headers:
@@ -110,18 +110,41 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
         fail("Coverage table is missing its Markdown header separator.")
 
     segments: list[dict[str, str]] = []
-    for line in lines[delimiter_index + 1:]:
+    for line_index, line in enumerate(lines[delimiter_index + 1:], start=delimiter_index + 1):
         if not line.strip():
-            if segments:
-                break
             continue
         cells = _split_markdown_table_row(line)
         if not cells:
-            break
+            if segments:
+                break
+            continue
         if len(cells) != len(header_cells):
+            next_index = line_index + 1
+            while next_index < len(lines) and not lines[next_index].strip():
+                next_index += 1
+            next_cells = _split_markdown_table_row(lines[next_index]) if next_index < len(lines) else []
+            is_next_table = (
+                len(next_cells) == len(cells)
+                and all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in next_cells)
+            )
+            if is_next_table:
+                break
             fail("Coverage table row has a different number of columns than its header.")
         segment_id = cells[id_index].strip()
         if not re.fullmatch(r"S\d{2,}", segment_id):
+            # A different Markdown table may follow the coverage table. Detect its
+            # header by the separator on the next non-empty line; malformed coverage
+            # rows without that structure still fail.
+            next_index = line_index + 1
+            while next_index < len(lines) and not lines[next_index].strip():
+                next_index += 1
+            next_cells = _split_markdown_table_row(lines[next_index]) if next_index < len(lines) else []
+            is_next_table = (
+                len(next_cells) == len(cells)
+                and all(re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) for cell in next_cells)
+            )
+            if is_next_table:
+                break
             fail(f"Invalid coverage segment id in table; expected S01, S02, ...: {segment_id!r}")
         segments.append({
             "id": segment_id,
@@ -146,6 +169,8 @@ def _fold_char(char: str) -> str:
         return "ی"
     if char == "ك":
         return "ک"
+    if char in ("أ", "إ", "آ", "ٱ"):
+        return "ا"
     if char == "\u200c":
         return " "
     if unicodedata.category(char) in ("Mn", "Me"):
@@ -262,7 +287,7 @@ def validate(output_dir: Path) -> list[str]:
     )
     messages.append(
         "LIMIT: structural checks do not prove that each visual note semantically matches its own narration range, "
-        "nor do they prove source fidelity or Stage 4/5 equivalence; a separate human/model audit is required."
+        "nor do they prove source fidelity or Stage 4/5 equivalence; independent evidence-based audits are required."
     )
     return messages
 

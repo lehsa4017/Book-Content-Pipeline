@@ -17,6 +17,7 @@ on:
     paths:
       - "scripts/**"
       - "tests/**"
+      - "evals/**"
       - ".github/workflows/validate.yml"
       - "skills/**"
       - "prompts/**"
