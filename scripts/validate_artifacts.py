@@ -370,7 +370,29 @@ def _require_string_list(value: object, label: str, *, allow_empty: bool) -> lis
     return value
 
 
-def _validate_source_fidelity_ledger(path: Path) -> list[str]:
+def _read_artifact_text(path: Path, label: str) -> str:
+    """Read a required canonical run artifact and return normalized text."""
+    if not path.is_file():
+        fail(f"Missing required run artifact for anchor resolution: {path.as_posix()}")
+    try:
+        value = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        fail(f"Cannot read {label} artifact: {exc}")
+    if not value.strip():
+        fail(f"Required {label} artifact is empty.")
+    return normalize_text(value)
+
+
+def _require_anchor_in_artifact(anchor: object, artifact_text: str, label: str) -> None:
+    """Require a ledger anchor to resolve literally in its canonical text artifact."""
+    normalized_anchor = normalize_text(_require_text(anchor, label))
+    if not _find_anchor_occurrences(artifact_text, normalized_anchor):
+        fail(f"{label} does not resolve to its canonical artifact.")
+
+
+def _validate_source_fidelity_ledger(
+    path: Path, source_text: str, script_text: str
+) -> list[str]:
     ledger = _load_ledger(path, "Source Fidelity")
     _require_fields(
         ledger, ("schema_version", "source_scope", "claims", "corrections", "final_status"),
@@ -402,6 +424,9 @@ def _validate_source_fidelity_ledger(path: Path) -> list[str]:
         status = _require_choice(claim["status"], SOURCE_FIDELITY_STATUSES, f"{label} status")
         claim_statuses.append(status)
         _require_text(claim["script_anchor"], f"{label} script_anchor")
+        _require_anchor_in_artifact(
+            claim["script_anchor"], script_text, f"{label} script_anchor"
+        )
         _require_text(claim["evidence"], f"{label} evidence")
         if status in {"supported", "faithful_paraphrase"}:
             _require_fields(claim, ("source_stage", "source_anchor"), label)
@@ -411,8 +436,14 @@ def _validate_source_fidelity_ledger(path: Path) -> list[str]:
                     "with source_stage: stage1_ocr."
                 )
             _require_text(claim["source_anchor"], f"{label} source_anchor")
+            _require_anchor_in_artifact(
+                claim["source_anchor"], source_text, f"{label} source_anchor"
+            )
         elif claim.get("source_anchor") is not None:
             _require_text(claim["source_anchor"], f"{label} source_anchor")
+            _require_anchor_in_artifact(
+                claim["source_anchor"], source_text, f"{label} source_anchor"
+            )
 
     correction_ids: set[str] = set()
     for index, correction in enumerate(ledger["corrections"], start=1):
@@ -436,7 +467,9 @@ def _validate_source_fidelity_ledger(path: Path) -> list[str]:
     return [f"PASS: Source Fidelity Ledger ({len(claim_ids)} claims)."]
 
 
-def _validate_coverage_ledger(path: Path) -> tuple[dict[str, dict], list[str]]:
+def _validate_coverage_ledger(
+    path: Path, source_text: str, script_text: str
+) -> tuple[dict[str, dict], list[str]]:
     ledger = _load_ledger(path, "Stage 4 Coverage")
     _require_fields(
         ledger, ("schema_version", "source_ledger_schema_version", "must_keep"),
@@ -480,9 +513,16 @@ def _validate_coverage_ledger(path: Path) -> tuple[dict[str, dict], list[str]]:
         stage4 = _require_choice(parent["stage4_coverage"], STAGE4_COVERAGE_STATUSES, f"{label} stage4_coverage")
         _require_choice(parent["coverage_mode"], COVERAGE_MODES, f"{label} coverage_mode")
         _require_text(parent["source_anchor"], f"{label} source_anchor")
+        _require_anchor_in_artifact(
+            parent["source_anchor"], source_text, f"{label} source_anchor"
+        )
         anchors = _require_string_list(
             parent["script_anchors"], f"{label} script_anchors", allow_empty=stage4 != "included"
         )
+        for anchor_index, anchor in enumerate(anchors, start=1):
+            _require_anchor_in_artifact(
+                anchor, script_text, f"{label} script_anchors[{anchor_index}]"
+            )
         _require_text(parent["coverage_evidence"], f"{label} coverage_evidence")
         expected[parent_id] = {
             "item_type": "must_keep",
@@ -516,10 +556,17 @@ def _validate_coverage_ledger(path: Path) -> tuple[dict[str, dict], list[str]]:
             unit_stage4 = _require_choice(unit["stage4_coverage"], STAGE4_COVERAGE_STATUSES, f"{unit_label} stage4_coverage")
             _require_choice(unit["coverage_mode"], COVERAGE_MODES, f"{unit_label} coverage_mode")
             _require_text(unit["source_anchor"], f"{unit_label} source_anchor")
+            _require_anchor_in_artifact(
+                unit["source_anchor"], source_text, f"{unit_label} source_anchor"
+            )
             unit_anchors = _require_string_list(
                 unit["script_anchors"], f"{unit_label} script_anchors",
                 allow_empty=unit_stage4 != "included",
             )
+            for anchor_index, anchor in enumerate(unit_anchors, start=1):
+                _require_anchor_in_artifact(
+                    anchor, script_text, f"{unit_label} script_anchors[{anchor_index}]"
+                )
             _require_text(unit["coverage_evidence"], f"{unit_label} coverage_evidence")
             expected[unit_id] = {
                 "item_type": "preservation_unit",
@@ -545,7 +592,12 @@ def _validate_coverage_ledger(path: Path) -> tuple[dict[str, dict], list[str]]:
     ]
 
 
-def _validate_equivalence_ledger(path: Path, expected: dict[str, dict]) -> list[str]:
+def _validate_equivalence_ledger(
+    path: Path,
+    expected: dict[str, dict],
+    script_text: str,
+    narration_text: str,
+) -> list[str]:
     ledger = _load_ledger(path, "Stage 4/5 Equivalence")
     _require_fields(ledger, ("schema_version", "audit_status", "items"), "Equivalence Ledger")
     if type(ledger["schema_version"]) is not int or ledger["schema_version"] != 1:
@@ -582,10 +634,18 @@ def _validate_equivalence_ledger(path: Path, expected: dict[str, dict]) -> list[
         )
         if not set(stage4_anchors).issubset(set(expected_item["script_anchors"])):
             fail(f"{label} stage4_anchors do not resolve to the Stage 4 coverage ledger.")
+        for anchor_index, anchor in enumerate(stage4_anchors, start=1):
+            _require_anchor_in_artifact(
+                anchor, script_text, f"{label} stage4_anchors[{anchor_index}]"
+            )
         transfer = _require_choice(item["transfer_status"], TRANSFER_STATUSES, f"{label} transfer_status")
         stage5_anchors = _require_string_list(
             item["stage5_anchors"], f"{label} stage5_anchors", allow_empty=transfer == "missing"
         )
+        for anchor_index, anchor in enumerate(stage5_anchors, start=1):
+            _require_anchor_in_artifact(
+                anchor, narration_text, f"{label} stage5_anchors[{anchor_index}]"
+            )
         audit = _require_choice(item["audit_status"], EQUIVALENCE_STATUSES, f"{label} audit_status")
         _require_text(item["evidence"], f"{label} evidence")
         if transfer == "preserved" and not stage5_anchors:
@@ -621,10 +681,21 @@ def validate_internal_ledgers(run_dir: Path) -> list[str]:
     """Validate Stage 4 source-fidelity/coverage and Stage 6 equivalence ledgers."""
     stage4_dir = run_dir / "artifacts" / "stage-04"
     audit_dir = run_dir / "artifacts" / "stage-06-audit"
-    source_messages = _validate_source_fidelity_ledger(stage4_dir / "source-fidelity-ledger.yaml")
-    expected, coverage_messages = _validate_coverage_ledger(stage4_dir / "coverage-ledger.yaml")
+    source_text = _read_artifact_text(
+        run_dir / "artifacts" / "stage-01" / "cleaned-notes.md", "Stage 1 cleaned source"
+    )
+    script_text = _read_artifact_text(stage4_dir / "youtube-script.md", "Stage 4 script")
+    narration_text = _read_artifact_text(
+        run_dir / "artifacts" / "stage-05" / "final-narration.md", "Stage 5 narration"
+    )
+    source_messages = _validate_source_fidelity_ledger(
+        stage4_dir / "source-fidelity-ledger.yaml", source_text, script_text
+    )
+    expected, coverage_messages = _validate_coverage_ledger(
+        stage4_dir / "coverage-ledger.yaml", source_text, script_text
+    )
     equivalence_messages = _validate_equivalence_ledger(
-        audit_dir / "equivalence-ledger.yaml", expected
+        audit_dir / "equivalence-ledger.yaml", expected, script_text, narration_text
     )
     return source_messages + coverage_messages + equivalence_messages
 
@@ -695,6 +766,11 @@ def validate(output_dir: Path, run_dir: Path | None = None) -> list[str]:
     )
     if run_dir is not None:
         messages.extend(validate_internal_ledgers(run_dir))
+    else:
+        messages.append(
+            "SKIP: internal Stage 4/6 ledgers and their artifact anchors were not validated; "
+            "supply --run-dir for complete run validation."
+        )
     return messages
 
 
