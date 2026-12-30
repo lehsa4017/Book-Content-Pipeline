@@ -265,7 +265,7 @@ class ValidateArtifactsTests(unittest.TestCase):
         ])
         path = self.root / "02-editing-package.md"
         content = path.read_text(encoding="utf-8")
-        content = content.replace("| S01 |", "| S01 |").replace("\\n| S02 |", "\\n\\n| S02 |")
+        content = content.replace("| S01 |", "| S01 |").replace("\n| S02 |", "\n\n| S02 |")
         path.write_text(content, encoding="utf-8")
         validate(self.root)
 
