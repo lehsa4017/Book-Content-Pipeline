@@ -227,7 +227,8 @@ class PromptContractTests(unittest.TestCase):
         source_invalidations = set(manifest["invalidate_on_change"]["stage1_cleaned_source"])
         self.assertTrue({
             "stage4_script", "stage4_source_fidelity_ledger",
-            "stage4_coverage_ledger", "stage5_narration", "stage6", "stage7",
+            "stage4_coverage_ledger", "stage5_narration", "stage6_editing_package",
+            "stage6_equivalence_ledger", "stage6_visual_alignment_ledger", "stage7",
         }.issubset(source_invalidations))
         for ledger_name in ("stage4_source_fidelity_ledger", "stage4_coverage_ledger"):
             ledger_invalidations = set(manifest["invalidate_on_change"][ledger_name])
@@ -250,7 +251,8 @@ class PromptContractTests(unittest.TestCase):
         script_invalidations = set(manifest["invalidate_on_change"]["stage4_script"])
         self.assertTrue({
             "stage4_source_fidelity_ledger", "stage4_coverage_ledger",
-            "stage5_narration", "stage6", "stage7",
+            "stage5_narration", "stage6_editing_package",
+            "stage6_equivalence_ledger", "stage6_visual_alignment_ledger", "stage7",
         }.issubset(script_invalidations))
 
     def test_checkpoint_gate_and_hashes_match_the_manifest_artifacts(self):
