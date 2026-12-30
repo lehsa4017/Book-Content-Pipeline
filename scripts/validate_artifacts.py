@@ -388,13 +388,19 @@ def _require_anchor_in_artifact(anchor: object, artifact_text: str, label: str) 
     normalized_anchor = normalize_text(_require_text(anchor, label))
     if not normalized_anchor or not any(_is_word_char(char) for char in normalized_anchor):
         fail(f"{label} is empty or non-verbal after normalization.")
-    if not _find_anchor_occurrences(artifact_text, normalized_anchor):
+    matches = _find_anchor_occurrences(artifact_text, normalized_anchor)
+    if not matches:
         fail(f"{label} does not resolve to its canonical artifact.")
+    if len(matches) != 1:
+        fail(
+            f"{label} is ambiguous: it resolves {len(matches)} times in its canonical artifact; "
+            "use a longer, distinctive anchor."
+        )
 
 
 def _validate_source_fidelity_ledger(
     path: Path, source_text: str, script_text: str
-) -> list[str]:
+) -> tuple[set[str], list[str]]:
     ledger = _load_ledger(path, "Source Fidelity")
     _require_fields(
         ledger, ("schema_version", "source_scope", "claims", "corrections", "final_status"),
@@ -411,6 +417,8 @@ def _validate_source_fidelity_ledger(
         fail("Source Fidelity Ledger is blocked; Stage 5/6 cannot pass.")
     if not isinstance(ledger["claims"], list) or not isinstance(ledger["corrections"], list):
         fail("Source Fidelity Ledger claims and corrections must be YAML lists.")
+    if not ledger["claims"]:
+        fail("Source Fidelity Ledger claims must contain at least one audited script claim.")
 
     claim_ids: set[str] = set()
     claim_statuses: list[str] = []
@@ -466,7 +474,7 @@ def _validate_source_fidelity_ledger(
         )
     if any(status not in {"supported", "faithful_paraphrase"} for status in claim_statuses):
         fail("Source Fidelity Ledger cannot pass while a remaining claim is unsupported or ambiguous.")
-    return [f"PASS: Source Fidelity Ledger ({len(claim_ids)} claims)."]
+    return claim_ids, [f"PASS: Source Fidelity Ledger ({len(claim_ids)} claims)."]
 
 
 def _validate_coverage_ledger(
@@ -679,8 +687,65 @@ def _validate_equivalence_ledger(
     return [f"PASS: Stage 4/5 Equivalence Ledger ({len(seen_ids)} semantic items)."]
 
 
-def validate_internal_ledgers(run_dir: Path) -> list[str]:
-    """Validate Stage 4 source-fidelity/coverage and Stage 6 equivalence ledgers."""
+def _validate_visual_alignment_ledger(
+    path: Path, expected_segments: list[dict[str, str]] | None = None
+) -> list[str]:
+    """Validate the Stage 6 visual-to-spoken alignment audit."""
+    ledger = _load_ledger(path, "Visual Alignment")
+    _require_fields(ledger, ("schema_version", "audit_status", "items"), "Visual Alignment Ledger")
+    if type(ledger["schema_version"]) is not int or ledger["schema_version"] != 1:
+        fail("Visual Alignment Ledger schema_version must be 1.")
+    top_status = _require_choice(
+        ledger["audit_status"], {"pass", "needs_review"}, "Visual Alignment audit_status"
+    )
+    if not isinstance(ledger["items"], list) or not ledger["items"]:
+        fail("Visual Alignment Ledger items must be a non-empty YAML list.")
+
+    seen: dict[str, dict] = {}
+    statuses: list[str] = []
+    for index, item in enumerate(ledger["items"], start=1):
+        label = f"Visual Alignment item #{index}"
+        if not isinstance(item, dict):
+            fail(f"{label} must be a YAML mapping.")
+        _require_fields(
+            item, ("segment_id", "spoken_summary", "visual_decision", "alignment_reason", "audit_status"), label
+        )
+        segment_id = _require_id(item["segment_id"], f"{label} segment_id")
+        if segment_id in seen:
+            fail(f"Duplicate Visual Alignment segment_id: {segment_id}")
+        for field in ("spoken_summary", "visual_decision", "alignment_reason"):
+            _require_text(item[field], f"{label} {field}")
+        status = _require_choice(item["audit_status"], {"pass", "needs_review"}, f"{label} audit_status")
+        statuses.append(status)
+        seen[segment_id] = item
+
+    if expected_segments is not None:
+        expected_by_id = {segment["id"]: segment for segment in expected_segments}
+        missing, extra = set(expected_by_id) - set(seen), set(seen) - set(expected_by_id)
+        if missing or extra:
+            fail(
+                "Visual Alignment Ledger segment IDs must exactly match the editing table; "
+                f"missing={sorted(missing)}, extra={sorted(extra)}."
+            )
+        for segment_id, segment in expected_by_id.items():
+            if normalize_text(seen[segment_id]["spoken_summary"]) != normalize_text(segment["summary"]):
+                fail(
+                    f"Visual Alignment item {segment_id} spoken_summary does not match "
+                    "the corresponding editing-table row."
+                )
+
+    derived = "needs_review" if "needs_review" in statuses else "pass"
+    if top_status != derived:
+        fail(f"Visual Alignment Ledger audit_status must be {derived!r} to match its item statuses.")
+    if top_status != "pass":
+        fail("Visual Alignment Ledger needs_review; Stage 6/7 cannot pass.")
+    return [f"PASS: Visual Alignment Ledger ({len(seen)} segments)."]
+
+
+def validate_internal_ledgers(
+    run_dir: Path, expected_segments: list[dict[str, str]] | None = None
+) -> list[str]:
+    """Validate Stage 4 source-fidelity/coverage and Stage 6 equivalence/visual ledgers."""
     stage4_dir = run_dir / "artifacts" / "stage-04"
     audit_dir = run_dir / "artifacts" / "stage-06-audit"
     source_text = _read_artifact_text(
@@ -690,16 +755,29 @@ def validate_internal_ledgers(run_dir: Path) -> list[str]:
     narration_text = _read_artifact_text(
         run_dir / "artifacts" / "stage-05" / "final-narration.md", "Stage 5 narration"
     )
-    source_messages = _validate_source_fidelity_ledger(
+    claim_ids, source_messages = _validate_source_fidelity_ledger(
         stage4_dir / "source-fidelity-ledger.yaml", source_text, script_text
     )
     expected, coverage_messages = _validate_coverage_ledger(
         stage4_dir / "coverage-ledger.yaml", source_text, script_text
     )
+    source_ledger = _load_ledger(stage4_dir / "source-fidelity-ledger.yaml", "Source Fidelity")
+    for claim in source_ledger["claims"]:
+        claim_id = claim["claim_id"]
+        if claim_id in expected:
+            fail(f"Source Fidelity claim_id {claim_id} collides with a Stage 4 coverage item ID.")
+        expected[claim_id] = {
+            "item_type": "factual_claim",
+            "parent_must_keep_id": None,
+            "script_anchors": [claim["script_anchor"]],
+        }
     equivalence_messages = _validate_equivalence_ledger(
         audit_dir / "equivalence-ledger.yaml", expected, script_text, narration_text
     )
-    return source_messages + coverage_messages + equivalence_messages
+    visual_messages = _validate_visual_alignment_ledger(
+        audit_dir / "visual-alignment-ledger.yaml", expected_segments
+    )
+    return source_messages + coverage_messages + equivalence_messages + visual_messages
 
 
 def validate(output_dir: Path, run_dir: Path | None = None) -> list[str]:
@@ -767,10 +845,10 @@ def validate(output_dir: Path, run_dir: Path | None = None) -> list[str]:
         "nor do they prove source fidelity or Stage 4/5 semantic equivalence."
     )
     if run_dir is not None:
-        messages.extend(validate_internal_ledgers(run_dir))
+        messages.extend(validate_internal_ledgers(run_dir, expected_segments=segments))
     else:
         messages.append(
-            "SKIP: internal Stage 4/6 ledgers and their artifact anchors were not validated; "
+            "SKIP: internal Stage 4/6 ledgers (including visual alignment) and their artifact anchors were not validated; "
             "supply --run-dir for complete run validation."
         )
     return messages
@@ -783,7 +861,7 @@ def main() -> int:
         "--run-dir",
         type=Path,
         default=None,
-        help="Also validate internal Stage 4/6 ledgers under this run directory.",
+        help="Also validate internal Stage 4/6 ledgers, including visual alignment, under this run directory.",
     )
     args = parser.parse_args()
     try:

@@ -331,6 +331,16 @@ class ValidateArtifactsTests(unittest.TestCase):
                 "audit_status": "pass",
                 "items": [
                     {
+                        "item_id": "CLM001",
+                        "item_type": "factual_claim",
+                        "parent_must_keep_id": None,
+                        "stage4_anchors": ["A source-grounded claim."],
+                        "stage5_anchors": ["A source-grounded claim."],
+                        "transfer_status": "preserved",
+                        "audit_status": "pass",
+                        "evidence": "The factual claim and its scope remain unchanged.",
+                    },
+                    {
                         "item_id": "MK001",
                         "item_type": "must_keep",
                         "parent_must_keep_id": None,
@@ -352,13 +362,34 @@ class ValidateArtifactsTests(unittest.TestCase):
                     },
                 ],
             },
+            "visual": {
+                "schema_version": 1,
+                "audit_status": "pass",
+                "items": [
+                    {
+                        "segment_id": "S01",
+                        "spoken_summary": "Opening sentence. Middle content.",
+                        "visual_decision": "A-Roll",
+                        "alignment_reason": "The presenter explains the concept directly.",
+                        "audit_status": "pass",
+                    },
+                    {
+                        "segment_id": "S02",
+                        "spoken_summary": "Final sentence. Closing words.",
+                        "visual_decision": "A-Roll",
+                        "alignment_reason": "The closing reflection benefits from direct address.",
+                        "audit_status": "pass",
+                    },
+                ],
+            },
         }
 
-    def write_internal_ledgers(self, source=None, coverage=None, equivalence=None):
+    def write_internal_ledgers(self, source=None, coverage=None, equivalence=None, visual=None):
         documents = self._valid_internal_ledgers()
         documents["source"] = source if source is not None else documents["source"]
         documents["coverage"] = coverage if coverage is not None else documents["coverage"]
         documents["equivalence"] = equivalence if equivalence is not None else documents["equivalence"]
+        documents["visual"] = visual if visual is not None else documents["visual"]
         self.run_dir = self.root / "run"
         stage4 = self.run_dir / "artifacts" / "stage-04"
         stage6 = self.run_dir / "artifacts" / "stage-06-audit"
@@ -384,6 +415,7 @@ A direct anchor for the unit.""",
             ("source", stage4 / "source-fidelity-ledger.yaml"),
             ("coverage", stage4 / "coverage-ledger.yaml"),
             ("equivalence", stage6 / "equivalence-ledger.yaml"),
+            ("visual", stage6 / "visual-alignment-ledger.yaml"),
         ):
             # JSON is a valid YAML 1.2 subset and keeps fixtures dependency-neutral.
             path.write_text(json.dumps(documents[key], ensure_ascii=False), encoding="utf-8")
@@ -391,7 +423,7 @@ A direct anchor for the unit.""",
     def test_internal_ledgers_pass_with_resolved_cross_references(self):
         self.write_internal_ledgers()
         messages = validate_internal_ledgers(self.run_dir)
-        self.assertEqual(len([m for m in messages if m.startswith("PASS:")]), 3)
+        self.assertEqual(len([m for m in messages if m.startswith("PASS:")]), 4)
 
     def test_missing_internal_ledger_fails_closed(self):
         self.write_internal_ledgers()
@@ -406,11 +438,27 @@ A direct anchor for the unit.""",
         with self.assertRaisesRegex(ValueError, "direct Stage 1 OCR evidence"):
             validate_internal_ledgers(self.run_dir)
 
+    def test_source_fidelity_empty_claims_cannot_pass(self):
+        documents = self._valid_internal_ledgers()
+        documents["source"]["claims"] = []
+        self.write_internal_ledgers(source=documents["source"])
+        with self.assertRaisesRegex(ValueError, "claims must contain at least one"):
+            validate_internal_ledgers(self.run_dir)
+
     def test_source_fidelity_cannot_pass_with_unsupported_claim(self):
         documents = self._valid_internal_ledgers()
         documents["source"]["claims"][0]["status"] = "unsupported"
         self.write_internal_ledgers(source=documents["source"])
         with self.assertRaisesRegex(ValueError, "cannot pass"):
+            validate_internal_ledgers(self.run_dir)
+
+    def test_internal_ledger_anchor_must_be_unique(self):
+        documents = self._valid_internal_ledgers()
+        documents["source"]["claims"][0]["script_anchor"] = "A source-grounded"
+        self.write_internal_ledgers(source=documents["source"])
+        script = self.run_dir / "artifacts" / "stage-04" / "youtube-script.md"
+        script.write_text("A source-grounded claim. A source-grounded claim.", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "is ambiguous"):
             validate_internal_ledgers(self.run_dir)
 
     def test_source_fidelity_source_anchor_must_exist_in_stage1_artifact(self):
@@ -481,6 +529,16 @@ A direct anchor for the unit.""",
         with self.assertRaisesRegex(ValueError, "Duplicate Stage 4 ledger ID"):
             validate_internal_ledgers(self.run_dir)
 
+    def test_equivalence_requires_every_source_fidelity_claim(self):
+        documents = self._valid_internal_ledgers()
+        documents["equivalence"]["items"] = [
+            item for item in documents["equivalence"]["items"]
+            if item["item_type"] != "factual_claim"
+        ]
+        self.write_internal_ledgers(equivalence=documents["equivalence"])
+        with self.assertRaisesRegex(ValueError, "missing Stage 4 coverage item"):
+            validate_internal_ledgers(self.run_dir)
+
     def test_equivalence_parent_reference_must_resolve(self):
         documents = self._valid_internal_ledgers()
         documents["equivalence"]["items"][1]["parent_must_keep_id"] = "MK999"
@@ -494,6 +552,28 @@ A direct anchor for the unit.""",
         documents["equivalence"]["items"][1]["audit_status"] = "blocking"
         self.write_internal_ledgers(equivalence=documents["equivalence"])
         with self.assertRaisesRegex(ValueError, "top-level audit_status"):
+            validate_internal_ledgers(self.run_dir)
+
+    def test_missing_visual_alignment_ledger_fails_closed(self):
+        self.write_internal_ledgers()
+        (self.run_dir / "artifacts" / "stage-06-audit" / "visual-alignment-ledger.yaml").unlink()
+        with self.assertRaisesRegex(ValueError, "Missing internal ledger"):
+            validate_internal_ledgers(self.run_dir)
+
+    def test_visual_alignment_ids_must_match_final_table(self):
+        self.write_internal_ledgers()
+        with self.assertRaisesRegex(ValueError, "must exactly match the editing table"):
+            validate_internal_ledgers(
+                self.run_dir,
+                expected_segments=[{"id": "S01", "summary": "Only one segment."}],
+            )
+
+    def test_visual_alignment_review_status_blocks(self):
+        documents = self._valid_internal_ledgers()
+        documents["visual"]["items"][0]["audit_status"] = "needs_review"
+        documents["visual"]["audit_status"] = "needs_review"
+        self.write_internal_ledgers(visual=documents["visual"])
+        with self.assertRaisesRegex(ValueError, "needs_review"):
             validate_internal_ledgers(self.run_dir)
 
     def test_malformed_yaml_fails(self):

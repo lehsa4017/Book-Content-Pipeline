@@ -123,21 +123,30 @@ runs/<run_id>/
 - `manifest.json` حداقل شامل `schema_version`, `run_id`, `created_at`, `updated_at`, `source_scope`, `source_sha256`, `prompt_versions`, `stage_status`, `artifact_paths`, `input_hashes`, `output_hashes`, `dependencies` و `next_action` باشد.
 - هر سه artifact مرحله چهارم (`youtube-script.md`، `source-fidelity-ledger.yaml` و `coverage-ledger.yaml`) را با مسیر canonical، `schema_version`، `output_hashes` و dependencyهای مستقل در manifest ثبت کن. برای `artifact_paths` و `output_hashes` از کلیدهای `stage4_script`، `stage4_source_fidelity_ledger` و `stage4_coverage_ledger` استفاده کن. dependencyهای source-fidelity باید دست‌کم شامل hash متن پاک‌سازی‌شده Stage 1، خلاصه و Ledger مرحله سوم، اسکریپت نهایی Stage 4 و نسخه پرامپت Stage 4 باشند؛ dependencyهای coverage باید شامل Ledger مرحله سوم، اسکریپت نهایی Stage 4 و نسخه پرامپت Stage 4 باشند. هر تغییر منبع باید از مسیر زنجیره وابستگی، هر دو ledger را stale کند؛ تغییر متن Stage 3 یا اسکریپت Stage 4 نیز باید ledgerهای وابسته و مراحل بعدی را stale کند. خروجی‌های گذر اول Stage 6 (`stage4-structure-map.md` و `equivalence-ledger.yaml`) را پیش از ساخت پکیج تدوین ذخیره کن؛ اگر اختلاف مسدودکننده یا نیازمند بازبینی وجود دارد، Stage 6/7 را `blocked` نگه دار.
 
-- برای اینکه dependencyها قابل آزمون باشند، بخش Stage 4 در manifest باید این قرارداد کلید/وابستگی را دقیقاً دنبال کند؛ hashها مقدار واقعی SHA-256 هستند و هیچ placeholderای در run واقعی باقی نمی‌ماند:
+- برای اینکه dependencyها قابل آزمون باشند، manifest باید مسیر، hash، dependency و invalidation تمام artifactهای gateدار Stage 4 تا 7 را پوشش دهد؛ hashها مقدار واقعی SHA-256 هستند و هیچ placeholderای در run واقعی باقی نمی‌ماند:
 ```yaml
 artifact_paths:
   stage4_script: "artifacts/stage-04/youtube-script.md"
   stage4_source_fidelity_ledger: "artifacts/stage-04/source-fidelity-ledger.yaml"
   stage4_coverage_ledger: "artifacts/stage-04/coverage-ledger.yaml"
+  stage6_editing_package: "artifacts/stage-06/editing-package.md"
+  stage6_equivalence_ledger: "artifacts/stage-06-audit/equivalence-ledger.yaml"
+  stage6_visual_alignment_ledger: "artifacts/stage-06-audit/visual-alignment-ledger.yaml"
 input_hashes:
   stage1_cleaned_source: "<SHA-256>"
   stage3_summary: "<SHA-256>"
   stage3_ledger: "<SHA-256>"
   stage4_prompt: "<SHA-256>"
+  stage5_prompt: "<SHA-256>"
+  stage6_prompt: "<SHA-256>"
+  stage7_prompt: "<SHA-256>"
 output_hashes:
   stage4_script: "<SHA-256>"
   stage4_source_fidelity_ledger: "<SHA-256>"
   stage4_coverage_ledger: "<SHA-256>"
+  stage6_editing_package: "<SHA-256>"
+  stage6_equivalence_ledger: "<SHA-256>"
+  stage6_visual_alignment_ledger: "<SHA-256>"
 dependencies:
   stage4_source_fidelity_ledger:
     - stage1_cleaned_source
@@ -149,6 +158,33 @@ dependencies:
     - stage3_ledger
     - stage4_script
     - stage4_prompt
+  stage5_narration:
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_prompt
+  stage6_editing_package:
+    - stage4_script
+    - stage5_narration
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage6_prompt
+  stage6_equivalence_ledger:
+    - stage4_script
+    - stage5_narration
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage6_prompt
+  stage6_visual_alignment_ledger:
+    - stage5_narration
+    - stage6_editing_package
+    - stage6_prompt
+  stage7:
+    - stage5_narration
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
+    - stage7_prompt
 invalidate_on_change:
   stage1_cleaned_source:
     - stage2_summary
@@ -158,33 +194,80 @@ invalidate_on_change:
     - stage4_source_fidelity_ledger
     - stage4_coverage_ledger
     - stage5_narration
-    - stage6
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
     - stage7
   stage3_summary:
     - stage4_script
     - stage4_source_fidelity_ledger
     - stage5_narration
-    - stage6
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
     - stage7
   stage3_ledger:
     - stage4_script
     - stage4_source_fidelity_ledger
     - stage4_coverage_ledger
     - stage5_narration
-    - stage6
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
     - stage7
   stage4_script:
     - stage4_source_fidelity_ledger
     - stage4_coverage_ledger
     - stage5_narration
-    - stage6
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
+    - stage7
+  stage4_source_fidelity_ledger:
+    - stage5_narration
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
+    - stage7
+  stage4_coverage_ledger:
+    - stage5_narration
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
     - stage7
   stage4_prompt:
     - stage4_script
     - stage4_source_fidelity_ledger
     - stage4_coverage_ledger
     - stage5_narration
-    - stage6
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
+    - stage7
+  stage5_narration:
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
+    - stage7
+  stage6_editing_package:
+    - stage6_visual_alignment_ledger
+    - stage7
+  stage6_equivalence_ledger:
+    - stage7
+  stage6_visual_alignment_ledger:
+    - stage7
+  stage5_prompt:
+    - stage5_narration
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
+    - stage7
+  stage6_prompt:
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
+    - stage7
+  stage7_prompt:
     - stage7
 ```
 در Resume، تغییر hash هر ورودی باید artifactهای وابسته در invalidate_on_change را stale کند؛ artifact stale یا hash ناسازگار هرگز برای عبور از Stage 5/6 پذیرفته نشود.
@@ -247,6 +330,9 @@ output_hashes:
   stage4_script: "<actual SHA-256 or unavailable>"
   stage4_source_fidelity_ledger: "<actual SHA-256 or unavailable>"
   stage4_coverage_ledger: "<actual SHA-256 or unavailable>"
+  stage6_editing_package: "<actual SHA-256 or unavailable>"
+  stage6_equivalence_ledger: "<actual SHA-256 or unavailable>"
+  stage6_visual_alignment_ledger: "<actual SHA-256 or unavailable>"
 dependencies:
   stage4_source_fidelity_ledger:
     - stage1_cleaned_source
@@ -258,6 +344,27 @@ dependencies:
     - stage3_ledger
     - stage4_script
     - stage4_prompt
+  stage5_narration:
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_prompt
+  stage6_equivalence_ledger:
+    - stage4_script
+    - stage5_narration
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage6_prompt
+  stage6_visual_alignment_ledger:
+    - stage5_narration
+    - stage6_editing_package
+    - stage6_prompt
+  stage7:
+    - stage5_narration
+    - stage6_editing_package
+    - stage6_equivalence_ledger
+    - stage6_visual_alignment_ledger
+    - stage7_prompt
 
 ledger_path: "<actual path or unavailable>"
 manifest_path: "<actual path or unavailable>"
@@ -333,16 +440,16 @@ required_user_decisions: []
 
 ## اعتبارسنجی ساختاری خروجی‌ها
 
-Validator پایتون در `scripts/validate_artifacts.py` یک ابزار کمکیِ مخزن است، نه وابستگی لازم برای اجرای این Skill. اگر مخزن کامل در محیط موجود است، پس از ساخت سه فایل آن را روی پوشه خروجی اجرا کن. برای اینکه ledgerهای داخلی Stage 4/6 نیز واقعاً اعتبارسنجی شوند، آرگومان `--run-dir` را با مسیر واقعی پوشه اجرای جاری بده؛ اجرای بدون آن فقط سه خروجی نهایی را می‌سنجد و باید پیام `SKIP` مربوط به ledgerها را جدی بگیری. این ابزار وجود فایل‌ها، جدول شش‌ستونی پوشش تدوین، شناسه‌های متوالی از `S01`، پر بودن مضمون/نوع پوشش/توضیح تدوین، anchorهای نرمال‌شده و مرتب، نبود واژه گفتاری تخصیص‌نیافته پیش از بخش اول، بین بخش‌ها و پس از بخش پایانی، و resolve لفظی anchorهای ledgerهای داخلی در artifactهای canonical را بررسی می‌کند. موفقیت آن صحت معنایی تصویر، وفاداری واقعی ادعاها به منبع یا هم‌ارزی Stage 4 و Stage 5 را اثبات نمی‌کند؛ این موارد به ممیزی جداگانه انسانی/مدلی نیاز دارند. اگر Skill جداگانه نصب شده و ابزار در محیط نیست، بدون Python کنترل‌های ساختاری و معنایی را انجام بده و ادعای اجرای Validator نکن.
+Validator پایتون در `scripts/validate_artifacts.py` یک ابزار کمکیِ مخزن است، نه موتور اجرایی یا orchestrator مستقل. manifest/checkpoint و hash/invalidation در این نسخه قرارداد متنی برای محیط دارای دسترسی فایل و hash هستند؛ خود Validator manifest را اجرا یا hashها را محاسبه و تأیید نمی‌کند. اگر چنین محیطی در دسترس نیست، invalidation را خودکار فرض نکن و وضعیت را صریحاً دستی ثبت کن. اگر مخزن کامل در محیط موجود است، پس از ساخت سه فایل آن را روی پوشه خروجی اجرا کن. برای اینکه ledgerهای داخلی Stage 4/6 نیز واقعاً اعتبارسنجی شوند، آرگومان `--run-dir` را با مسیر واقعی پوشه اجرای جاری بده؛ اجرای بدون آن فقط سه خروجی نهایی را می‌سنجد و باید پیام `SKIP` مربوط به ledgerها را جدی بگیری. این ابزار وجود فایل‌ها، جدول شش‌ستونی پوشش تدوین، شناسه‌های متوالی از `S01`، پر بودن مضمون/نوع پوشش/توضیح تدوین، anchorهای نرمال‌شده و مرتب، نبود واژه گفتاری تخصیص‌نیافته پیش از بخش اول، بین بخش‌ها و پس از بخش پایانی، و resolve یکتای anchorهای سه ledger متنی، انتقال همه factual claimهای Source Fidelity به Equivalence، و وجود/ساختار/وضعیت Visual Alignment همراه تطبیق شناسه و مضمون ردیف‌ها را نیز بررسی می‌کند. موفقیت آن صحت معنایی تصویر، وفاداری واقعی ادعاها به منبع یا هم‌ارزی Stage 4 و Stage 5 را اثبات نمی‌کند؛ این موارد به ممیزی جداگانه انسانی/مدلی نیاز دارند. اگر Skill جداگانه نصب شده و ابزار در محیط نیست، بدون Python کنترل‌های ساختاری و معنایی را انجام بده و ادعای اجرای Validator نکن.
 
 ## گیت نهایی کنترل کیفیت پیش از تحویل
 
 پس از تولید سه artifact و پیش از تحویل، این کنترل‌ها را انجام بده:
 1. ممیزی source-fidelity مرحله چهارم در برابر گزیده‌های OCR و خلاصه تأییدشده pass است؛ هیچ ادعای unsupported یا ابهام مهم حل‌نشده‌ای در اسکریپت باقی نمانده است.
 2. تمام Must Keepها و، در صورت وجود، تمام preservation unitهای مستقل در Stage 4 با یک یا چند anchor و شاهد مشخص `stage4_coverage: included` دارند؛ والد ناقص به‌عنوان included علامت نخورده، `stage2_coverage` و `stage3_coverage` جداگانه حفظ شده‌اند و هیچ تعارض مسدودکننده حل‌نشده‌ای وارد Stage 4 نشده است.
-3. ممیزی مستقل Stage 6 نشان می‌دهد هر Must Keep و preservation unit از Stage 4 به Stage 5 منتقل شده است: تمام ردیف‌های لازم در equivalence ledger باید `transfer_status: preserved` و `audit_status: pass` داشته باشند؛ هر حذف، تضعیف یا ابهام مسدودکننده مانع تحویل است.
+3. ممیزی مستقل Stage 6 نشان می‌دهد هر Must Keep، preservation unit و factual claim ثبت‌شده در Source Fidelity از Stage 4 به Stage 5 منتقل شده است: تمام ردیف‌های لازم در equivalence ledger باید `transfer_status: preserved` و `audit_status: pass` داشته باشند؛ هر حذف، تضعیف یا ابهام مسدودکننده مانع تحویل است.
 4. Stage 5 معنا، ادعاها، مثال‌ها و ترتیب استدلال Stage 4 را تغییر نداده است.
-5. در Stage 6، هر ردیف به‌صورت مستقل با گفتار بین anchorهای خودش تطبیق داده شده و visual-alignment-ledger همه ردیف‌ها را با وضعیت `pass` ثبت می‌کند؛ موارد unresolved نباید پنهان شوند.
+5. در Stage 6، هر ردیف به‌صورت مستقل با گفتار بین anchorهای خودش تطبیق داده شده و visual-alignment-ledger برای هر شناسه دقیقاً یک رکورد با مضمون متناظر و وضعیت `pass` ثبت می‌کند؛ موارد unresolved نباید پنهان شوند.
 6. عنوان و Thumbnail با محتوای واقعی و شروع نریشن سازگارند.
 7. فصل‌بندی Stage 7 سطح‌بالا و متناسب با بخش‌های بزرگ روایت است، نه فهرستی از هر روش و پاراگراف.
 8. Validator ساختاری موفق شده است؛ موفقیت آن جای ممیزی معنایی را نمی‌گیرد.
