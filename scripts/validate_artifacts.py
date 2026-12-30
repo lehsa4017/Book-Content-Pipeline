@@ -110,7 +110,7 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
         fail("Coverage table is missing its Markdown header separator.")
 
     segments: list[dict[str, str]] = []
-    for line in lines[delimiter_index + 1:]:
+    for line_index, line in enumerate(lines[delimiter_index + 1:], start=delimiter_index + 1):
         if not line.strip():
             continue
         cells = _split_markdown_table_row(line)
@@ -125,7 +125,7 @@ def load_coverage_table(editing_text: str) -> list[dict[str, str]]:
             # A different Markdown table may follow the coverage table. Detect its
             # header by the separator on the next non-empty line; malformed coverage
             # rows without that structure still fail.
-            next_index = delimiter_index + 2 + len(segments)
+            next_index = line_index + 1
             while next_index < len(lines) and not lines[next_index].strip():
                 next_index += 1
             next_cells = _split_markdown_table_row(lines[next_index]) if next_index < len(lines) else []
