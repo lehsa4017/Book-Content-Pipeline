@@ -80,9 +80,9 @@ description: Run the complete Persian selected-OCR-notes-to-YouTube pipeline. Pr
 
 - در Ledger جدید، هر Must Keep می‌تواند `preservation_units[]` اختیاری داشته باشد. Stage 2 فقط اجزای دارای کارکرد مستقل و ضروری را ثبت می‌کند؛ تکرار لفظی یا مثال تزئینی را به واحد جدا تبدیل نکن. نبود این فیلد در Ledger قدیمی، مجوز ساخت واحد جدید یا migration اجباری نیست.
 - پیش از Stage 4، برای هر والد و هر واحد فرزند وضعیت `stage3_coverage` را جداگانه بخوان. اگر والد یا واحد ضروری `partial` یا `blocked` است، یا وضعیت/anchor لازم نامعتبر است، Stage 4 را اجرا نکن؛ Stage 3 را در محدوده مجاز اصلاح کن یا فقط تصمیم ضروری را از کاربر بگیر. `included` والد در صورت ناقص‌بودن هر واحد فرزند معتبر نیست.
-- Stage 4 علاوه بر اسکریپت، دو artifact داخلی مستقل تولید می‌کند: `artifacts/stage-04/source-fidelity-ledger.yaml` برای ممیزی ادعاهای اسکریپت در برابر گزیده‌های OCR و `artifacts/stage-04/coverage-ledger.yaml` برای پوشش Must Keepها و preservation unitها. هر دو باید پیش از Stage 5 با وضعیت pass ثبت شوند؛ موفقیت یکی جای دیگری را نمی‌گیرد. برای تمام Must Keepها و preservation unitهای آن‌ها باید `stage4_coverage: included`، `coverage_mode` معتبر و `script_anchors` دقیق ثبت شده باشد. پوشش ادغام‌شده فقط وقتی پذیرفته است که کارکرد مستقل واحد از بین نرفته باشد. اگر هر مورد partial/missing است، Stage 4 را اصلاح و دوباره ممیزی کن؛ اگر پوشش وفادارانه ممکن نیست، آن را blocked نگه دار و به Stage 5 نرو.
+- Stage 4 علاوه بر اسکریپت، دو artifact داخلی مستقل تولید می‌کند: `artifacts/stage-04/source-fidelity-ledger.yaml` برای ممیزی ادعاهای اسکریپت در برابر گزیده‌های OCR و `artifacts/stage-04/coverage-ledger.yaml` برای پوشش Must Keepها و preservation unitها. source-fidelity فقط با anchor مستقیم از متن پاک‌سازی‌شده Stage 1 اثبات می‌شود؛ Stage 2/3 صرفاً برای یافتن و فهم زمینه‌اند، نه شاهد جایگزین. هر دو ledger باید پیش از Stage 5 موجود، ساختاری معتبر و با `final_status: pass` باشند؛ موفقیت یکی جای دیگری را نمی‌گیرد. اگر فایل مفقود، malformed، فاقد hash/dependency قابل تطبیق یا مسدود باشد، Stage 5 اجرا نمی‌شود. برای تمام Must Keepها و preservation unitهای آن‌ها باید `stage4_coverage: included`، `coverage_mode` معتبر و `script_anchors` دقیق ثبت شده باشد. پوشش ادغام‌شده فقط وقتی پذیرفته است که کارکرد مستقل واحد از بین نرفته باشد. اگر هر مورد partial/missing است، Stage 4 را اصلاح و دوباره ممیزی کن؛ اگر پوشش وفادارانه ممکن نیست، آن را blocked نگه دار و به Stage 5 نرو.
 - هر دو ledger مرحله چهارم artifact داخلی‌اند: مسیر، hash خروجی، نسخه schema و وابستگی‌هایشان را در manifest/checkpoint ثبت کن؛ به ورودی Stage 5 فقط اسکریپت بده، نه YAML. در صورت تغییر منبع، Ledger Stage 3 یا اسکریپت، هر دو ledger Stage 4 و تمام مراحل وابسته را stale کن.
-- Stage 6 در گذر اول باید coverage-ledger Stage 4 را همراه دو متن کامل Stage 4/5 بخواند و انتقال هر واحد را در `artifacts/stage-06-audit/equivalence-ledger.yaml` ثبت کند. `preserved` فقط با anchor واقعی Stage 5 و حفظ همان کارکرد معنایی مجاز است. حذف/تضعیف واحد ضروری `blocking` است؛ مورد مبهم `needs_review` باقی می‌ماند و مانع نهایی‌شدن Stage 6/7 است. نگاشت واحدها به گفتار/ردیف‌ها می‌تواند many-to-many باشد.
+- Stage 6 در گذر اول باید هر دو ledger مرحله چهارم (`source-fidelity-ledger.yaml` و `coverage-ledger.yaml`) را بخواند؛ اگر source-fidelity وضعیت `pass` ندارد یا هرکدام مفقود/نامعتبر است، ممیزی انتقال را موفق اعلام نکند. سپس coverage-ledger را همراه دو متن کامل Stage 4/5 بخواند و انتقال هر واحد را در `artifacts/stage-06-audit/equivalence-ledger.yaml` ثبت کند. `preserved` فقط با anchor واقعی Stage 5 و حفظ همان کارکرد معنایی مجاز است. حذف/تضعیف واحد ضروری `blocking` است؛ مورد مبهم `needs_review` باقی می‌ماند و مانع نهایی‌شدن Stage 6/7 است. نگاشت واحدها به گفتار/ردیف‌ها می‌تواند many-to-many باشد.
 - ممیزی source-to-script در Stage 4، source-fidelity در Stage 4 و ممیزی script-to-narration در Stage 6 کنترل‌های مستقل‌اند؛ موفقیت یکی جای دیگری را نمی‌گیرد. این artifactهای داخلی خروجی چهارم کاربر نیستند و قرارداد دقیقاً سه خروجی نهایی ثابت می‌ماند.
 
 ## نگهداری artifactها و حفاظت از متن
@@ -109,6 +109,7 @@ runs/<run_id>/
   artifacts/stage-02/continuity-ledger.yaml
   artifacts/stage-03/coherent-summary.md
   artifacts/stage-04/youtube-script.md
+  artifacts/stage-04/source-fidelity-ledger.yaml
   artifacts/stage-04/coverage-ledger.yaml
   artifacts/stage-05/final-narration.md
   artifacts/stage-06-audit/stage4-structure-map.md
@@ -120,7 +121,74 @@ runs/<run_id>/
 
 - این ساختار را واقعاً در workspace ایجاد کن؛ صرفاً نوشتن مسیر در متن به معنی ذخیره نیست. فایل ورودی را فقط در فضای کاری کاربر و با حفظ نسخه اصلی نگه دار؛ آن را به GitHub یا سرویس بیرونی منتقل نکن.
 - `manifest.json` حداقل شامل `schema_version`, `run_id`, `created_at`, `updated_at`, `source_scope`, `source_sha256`, `prompt_versions`, `stage_status`, `artifact_paths`, `input_hashes`, `output_hashes`, `dependencies` و `next_action` باشد.
-- خروجی‌های داخلی Stage 4 (`youtube-script.md` و `coverage-ledger.yaml`) را با hash و dependency مستقل ذخیره کن؛ خروجی‌های گذر اول Stage 6 (`stage4-structure-map.md` و `equivalence-ledger.yaml`) را پیش از ساخت پکیج تدوین ذخیره کن؛ اگر اختلاف مسدودکننده وجود دارد، Stage 6/7 را `blocked` نگه دار.
+- هر سه artifact مرحله چهارم (`youtube-script.md`، `source-fidelity-ledger.yaml` و `coverage-ledger.yaml`) را با مسیر canonical، `schema_version`، `output_hashes` و dependencyهای مستقل در manifest ثبت کن. برای `artifact_paths` و `output_hashes` از کلیدهای `stage4_script`، `stage4_source_fidelity_ledger` و `stage4_coverage_ledger` استفاده کن. dependencyهای source-fidelity باید دست‌کم شامل hash متن پاک‌سازی‌شده Stage 1، خلاصه و Ledger مرحله سوم، اسکریپت نهایی Stage 4 و نسخه پرامپت Stage 4 باشند؛ dependencyهای coverage باید شامل Ledger مرحله سوم، اسکریپت نهایی Stage 4 و نسخه پرامپت Stage 4 باشند. هر تغییر منبع باید از مسیر زنجیره وابستگی، هر دو ledger را stale کند؛ تغییر متن Stage 3 یا اسکریپت Stage 4 نیز باید ledgerهای وابسته و مراحل بعدی را stale کند. خروجی‌های گذر اول Stage 6 (`stage4-structure-map.md` و `equivalence-ledger.yaml`) را پیش از ساخت پکیج تدوین ذخیره کن؛ اگر اختلاف مسدودکننده یا نیازمند بازبینی وجود دارد، Stage 6/7 را `blocked` نگه دار.
+
+- برای اینکه dependencyها قابل آزمون باشند، بخش Stage 4 در manifest باید این قرارداد کلید/وابستگی را دقیقاً دنبال کند؛ hashها مقدار واقعی SHA-256 هستند و هیچ placeholderای در run واقعی باقی نمی‌ماند:
+```yaml
+artifact_paths:
+  stage4_script: "artifacts/stage-04/youtube-script.md"
+  stage4_source_fidelity_ledger: "artifacts/stage-04/source-fidelity-ledger.yaml"
+  stage4_coverage_ledger: "artifacts/stage-04/coverage-ledger.yaml"
+input_hashes:
+  stage1_cleaned_source: "<SHA-256>"
+  stage3_summary: "<SHA-256>"
+  stage3_ledger: "<SHA-256>"
+  stage4_prompt: "<SHA-256>"
+output_hashes:
+  stage4_script: "<SHA-256>"
+  stage4_source_fidelity_ledger: "<SHA-256>"
+  stage4_coverage_ledger: "<SHA-256>"
+dependencies:
+  stage4_source_fidelity_ledger:
+    - stage1_cleaned_source
+    - stage3_summary
+    - stage3_ledger
+    - stage4_script
+    - stage4_prompt
+  stage4_coverage_ledger:
+    - stage3_ledger
+    - stage4_script
+    - stage4_prompt
+invalidate_on_change:
+  stage1_cleaned_source:
+    - stage2_summary
+    - stage3_summary
+    - stage3_ledger
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+  stage3_summary:
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+  stage3_ledger:
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+  stage4_script:
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+  stage4_prompt:
+    - stage4_script
+    - stage4_source_fidelity_ledger
+    - stage4_coverage_ledger
+    - stage5_narration
+    - stage6
+    - stage7
+```
+در Resume، تغییر hash هر ورودی باید artifactهای وابسته در invalidate_on_change را stale کند؛ artifact stale یا hash ناسازگار هرگز برای عبور از Stage 5/6 پذیرفته نشود.
+
 - پس از هر chunk و هر مرحله، artifact کامل را ذخیره کن، hash واقعی بگیر، ledger/manifest را به‌روز کن و یک checkpoint نسخه‌دار بساز. checkpoint اجباری است، نه مشروط به احتمال ادامه در جلسه دیگر.
 - خروجی ناقص را `complete` علامت نزن. وضعیت‌های `pending`, `in_progress`, `complete`, `blocked`, `stale` مجازند.
 - هنگام Resume، hash منبع، نسخه prompt، hash ورودی و artifactهای خروجی را با manifest تطبیق بده. اگر ورودی یا prompt یک مرحله تغییر کرده، همان مرحله و تمام وابستگی‌های پایین‌دستی آن را `stale` کن و فقط آن‌ها را دوباره اجرا کن.
@@ -171,6 +239,26 @@ prompt_versions:
 completed_chunks: ["C001", "C002"]
 blocked_chunks: []
 stale_stages: []
+stage4_gates:
+  source_fidelity: "<pass | blocked | unavailable>"
+  coverage: "<pass | blocked | unavailable>"
+  stage5_allowed: false # فقط وقتی true شود که هر دو ledger موجود، معتبر و pass باشند
+output_hashes:
+  stage4_script: "<actual SHA-256 or unavailable>"
+  stage4_source_fidelity_ledger: "<actual SHA-256 or unavailable>"
+  stage4_coverage_ledger: "<actual SHA-256 or unavailable>"
+dependencies:
+  stage4_source_fidelity_ledger:
+    - stage1_cleaned_source
+    - stage3_summary
+    - stage3_ledger
+    - stage4_script
+    - stage4_prompt
+  stage4_coverage_ledger:
+    - stage3_ledger
+    - stage4_script
+    - stage4_prompt
+
 ledger_path: "<actual path or unavailable>"
 manifest_path: "<actual path or unavailable>"
 artifacts:
@@ -245,7 +333,7 @@ required_user_decisions: []
 
 ## اعتبارسنجی ساختاری خروجی‌ها
 
-Validator پایتون در `scripts/validate_artifacts.py` یک ابزار کمکیِ مخزن است، نه وابستگی لازم برای اجرای این Skill. اگر مخزن کامل در محیط موجود است، پس از ساخت سه فایل آن را روی پوشه خروجی اجرا کن. این ابزار وجود فایل‌ها، جدول شش‌ستونی پوشش تدوین، شناسه‌های متوالی از `S01`، پر بودن مضمون/نوع پوشش/توضیح تدوین، anchorهای نرمال‌شده و مرتب، و نبود واژه گفتاری تخصیص‌نیافته پیش از بخش اول، بین بخش‌ها و پس از بخش پایانی را بررسی می‌کند. موفقیت آن صحت معنایی تصویر، وفاداری به منبع یا هم‌ارزی Stage 4 و Stage 5 را اثبات نمی‌کند؛ این موارد به ممیزی جداگانه انسانی/مدلی نیاز دارند. اگر Skill جداگانه نصب شده و ابزار در محیط نیست، بدون Python کنترل‌های ساختاری و معنایی را انجام بده و ادعای اجرای Validator نکن.
+Validator پایتون در `scripts/validate_artifacts.py` یک ابزار کمکیِ مخزن است، نه وابستگی لازم برای اجرای این Skill. اگر مخزن کامل در محیط موجود است، پس از ساخت سه فایل آن را روی پوشه خروجی اجرا کن. برای اینکه ledgerهای داخلی Stage 4/6 نیز واقعاً اعتبارسنجی شوند، آرگومان `--run-dir` را با مسیر واقعی پوشه اجرای جاری بده؛ اجرای بدون آن فقط سه خروجی نهایی را می‌سنجد و باید پیام `SKIP` مربوط به ledgerها را جدی بگیری. این ابزار وجود فایل‌ها، جدول شش‌ستونی پوشش تدوین، شناسه‌های متوالی از `S01`، پر بودن مضمون/نوع پوشش/توضیح تدوین، anchorهای نرمال‌شده و مرتب، نبود واژه گفتاری تخصیص‌نیافته پیش از بخش اول، بین بخش‌ها و پس از بخش پایانی، و resolve لفظی anchorهای ledgerهای داخلی در artifactهای canonical را بررسی می‌کند. موفقیت آن صحت معنایی تصویر، وفاداری واقعی ادعاها به منبع یا هم‌ارزی Stage 4 و Stage 5 را اثبات نمی‌کند؛ این موارد به ممیزی جداگانه انسانی/مدلی نیاز دارند. اگر Skill جداگانه نصب شده و ابزار در محیط نیست، بدون Python کنترل‌های ساختاری و معنایی را انجام بده و ادعای اجرای Validator نکن.
 
 ## گیت نهایی کنترل کیفیت پیش از تحویل
 

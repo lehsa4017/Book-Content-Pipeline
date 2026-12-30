@@ -79,15 +79,33 @@
 ## دو گذر اجباری: ممیزی هم‌ارزی و تولید پکیج
 
 ### گذر اول — ممیزی Stage 4 و Stage 5
-1. اسکریپت کامل Stage 4، نریشن کامل Stage 5 و artifact داخلی `artifacts/stage-04/coverage-ledger.yaml` را از محل ذخیره‌شده بخوان. نبودن ledger، ledger ناقص، یا هر والد/واحد با `stage4_coverage` غیر از `included`، مانع ممیزی موفق و تأیید پکیج است؛ آن را از حافظه یا از روی عنوان‌ها بازسازی نکن.
+1. اسکریپت کامل Stage 4، نریشن کامل Stage 5 و هر دو artifact داخلی `artifacts/stage-04/source-fidelity-ledger.yaml` و `artifacts/stage-04/coverage-ledger.yaml` را از محل ذخیره‌شده بخوان. source-fidelity باید `final_status: pass` داشته باشد؛ coverage نیز باید `final_status: pass` داشته باشد (برای artifact قدیمی schema v1 که این فیلد را ندارد، فقط پس از اعتبارسنجی همه والدها و واحدها و included بودن کامل آن‌ها می‌توان وضعیت را از رکوردها استنتاج کرد). نبودن هر ledger، status نامعتبر، ledger ناقص، یا هر والد/واحد با `stage4_coverage` غیر از `included`، مانع ممیزی موفق و تأیید پکیج است؛ آن را از حافظه یا از روی عنوان‌ها بازسازی نکن.
 2. اگر متن‌ها از ظرفیت context فراتر می‌روند، آن‌ها را با شناسه‌های پایدار و در مرزهای معنایی به قطعات هم‌تراز تقسیم کن.
 3. هر جفت قطعه را از نظر ادعا، مثال، داستان، عدد، نتیجه، ترتیب استدلال، تأکید و محتوای حذف/اضافه‌شده مقایسه کن. تفاوت صرفاً گفتاری را اختلاف محتوایی تلقی نکن.
 4. برای هر اختلاف، محل دقیق در هر دو artifact، شدت (`blocking`, `minor`) و تصمیم پیشنهادی را در ledger ممیزی ثبت کن. متن دقیق را نقل کن؛ از حافظه بازسازی نکن.
 5. برای تک‌تک Must Keepها و preservation unitهای موجود در ledger پوشش Stage 4، انتقال معنایی از اسکریپت به نریشن را جداگانه بررسی کن. anchor و دلیل Stage 4 را مبنا قرار بده؛ در Stage 5 تمام `stage5_anchors` لازم را به‌صورت آرایه‌ای از عبارت‌های دقیق و عیناً قابل یافتن ثبت کن و مشخص کن مفهوم/کارکرد واحد واقعاً حفظ شده، تضعیف شده یا حذف شده است. تفاوت صرفاً نحوی/گفتاری شکست نیست.
-6. نتیجه را در `artifacts/stage-06-audit/equivalence-ledger.yaml` ثبت کن. برای هر مورد حداقل این فیلدها را داشته باش: `item_id`, `item_type` (`must_keep` یا `preservation_unit`), `parent_must_keep_id`, `stage4_anchors`, `stage5_anchors`, `transfer_status` (`preserved`, `partial`, `missing`), `audit_status` (`pass`, `needs_review`, `blocking`) و `evidence`. یک قطعه گفتار می‌تواند چند واحد را پوشش دهد و یک واحد می‌تواند به بیش از یک anchor نیاز داشته باشد؛ نگاشت یک‌به‌یک نساز.
+6. نتیجه را در `artifacts/stage-06-audit/equivalence-ledger.yaml` با ساختار زیر ثبت کن. برای هر مورد فیلدهای لازم را کامل کن؛ `stage4_anchors` باید از anchorهای همان مورد در coverage ledger آمده باشد و `parent_must_keep_id` برای preservation unit به یک Must Keep واقعی اشاره کند:
+```yaml
+schema_version: 1
+audit_status: pass | needs_review | blocking
+items:
+  - item_id: MK001
+    item_type: must_keep
+    parent_must_keep_id: null
+    stage4_anchors:
+      - "anchor دقیق Stage 4"
+    stage5_anchors:
+      - "anchor دقیق Stage 5"
+    transfer_status: preserved | partial | missing
+    audit_status: pass | needs_review | blocking
+    evidence: "شاهد کوتاه انتقال یا حذف/تضعیف"
+```
+برای هر preservation unit نیز یک رکورد مستقل با `item_type: preservation_unit` و `parent_must_keep_id: MK001` بساز. `item_id` در کل آرایه یکتا باشد. `stage4_anchors` همیشه غیرخالی است؛ `stage5_anchors` برای `preserved` و `partial` غیرخالی و برای `missing` خالی است. `audit_status: pass` فقط همراه `transfer_status: preserved` مجاز است. مقدار top-level برابر `blocking` است اگر حداقل یک مورد blocking باشد؛ در غیر این صورت اگر موردی needs_review باشد، `needs_review` و فقط وقتی تمام itemها pass هستند، `pass` ثبت کن. یک قطعه گفتار می‌تواند چند واحد را پوشش دهد و یک واحد می‌تواند به بیش از یک anchor نیاز داشته باشد؛ نگاشت یک‌به‌یک نساز.
 7. حذف یا تضعیف معنایی یک واحد ضروری، `blocking` است. ابهام در انطباق که هنوز قابل تصمیم‌گیری نیست `needs_review` است؛ هیچ واحدی را بدون شاهد pass نکن. اگر حتی یک مورد blocking یا needs_review باقی ماند، پکیج نهایی را تأیید نکن و Stage 7 را متوقف نگه دار.
 8. یک `STAGE4_STRUCTURE_MAP` فشرده بساز: ترتیب بخش‌ها، هدف روایی هر بخش، نقاط تأکید و شناسه قطعه‌های Stage 4. این نقشه جایگزین artifact کامل Stage 4 برای ممیزی نیست؛ فقط ورودی کمکی گذر دوم است.
 9. اگر اختلاف محتوایی دیگری میان Stage 4 و Stage 5 وجود دارد، شدت آن را نیز ثبت کن.
+
+10. یکتایی anchor را در متن کامل و با توجه به زمینه بررسی کن: تکرار یک عبارت در بخش دیگری از نریشن به‌تنهایی خطا نیست، اگر ترتیب قطعه‌ها و anchorهای مجاور فقط یک بازه معتبر را مشخص کنند. اگر چند محل همچنان با همان زمینه و ترتیب قابل‌قبول‌اند، anchor را با عبارت آغاز/پایان بلندتر و متمایزتر جایگزین کن؛ هرگز نخستین تطبیق را بدون رفع ابهام انتخاب نکن.
 
 ### گذر دوم — تولید پکیج تدوین
 1. نریشن کامل مرحله پنجم را به‌عنوان متن مرجع بخوان و آن را به بخش‌های معنایی پیوسته و مناسب تدوین تقسیم کن.

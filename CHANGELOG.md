@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0 — Source-fidelity input contract and internal ledger validation
+- Made the cleaned Stage 1 OCR source an explicit, read-only Stage 4 input and required direct Stage 1 anchors as primary evidence.
+- Completed the Stage 4 manifest/checkpoint contract for both independent ledgers, including paths, output hashes, dependency tracking, stale invalidation, and the Stage 5 gate.
+- Required Stage 6 to verify the passing source-fidelity ledger before script-to-narration equivalence review.
+- Added structural validation for source-fidelity, Stage 4 coverage, and Stage 4/5 equivalence YAML ledgers, including status, ID, anchor, parent/reference, and cross-ledger consistency checks.
+- Improved narration anchor resolution so repeated phrases are accepted only when segment order and surrounding coverage context identify a unique full-coverage mapping; overlapping anchors are rejected.
+- Added regression and contract tests; CI now installs the lightweight PyYAML dependency.
+- Validate that source, script, and narration anchors in all three internal ledgers literally resolve to their canonical Stage 1/4/5 artifacts; fail closed when those artifacts are missing. Deliverables-only validation now explicitly reports when internal ledger checks were skipped.
+- Marked Eval 019 and Eval 020 as NOT RUN because no controlled LLM execution was performed.
+
 ## 0.11.0 — Independent source-fidelity audit
 - Added a separate Stage 4 source-fidelity audit against the cleaned selected OCR notes and approved Stage 2/3 artifacts; unsupported claims must be removed or blocked.
 - Kept source fidelity distinct from Must Keep coverage and Stage 6 script-to-narration transfer checks.

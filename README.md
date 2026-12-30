@@ -57,18 +57,19 @@ Skill مرکزی skills/book-content-pipeline/SKILL.md را فعال کن و ی�
 پس از ذخیره سه فایل نهایی در یک پوشه، اجرا کن:
 
 ```bash
-python scripts/validate_artifacts.py /path/to/output
+python -m pip install -r requirements.txt
+python scripts/validate_artifacts.py /path/to/output --run-dir /path/to/run
 python -m unittest discover -s tests -v
 ```
 
-Validator وجود سه فایل، جدول پوشش با دقیقاً شش ستون لازم و ترتیب ثابت، شناسه‌های متوالی از S01، پر بودن مضمون/نوع پوشش/توضیح تدوین، ترتیب anchorها، نبود گفتار تخصیص‌نیافته و تطبیق ارقام فارسی/عربی/لاتین را بررسی می‌کند. موفقیت آن **اثبات تطبیق معنایی تصویر با گفتار، وفاداری به منبع یا هم‌ارزی Stage 4/5 نیست**؛ این موارد به ممیزی جداگانه نیاز دارند.
+Validator وجود سه فایل، جدول پوشش با دقیقاً شش ستون لازم و ترتیب ثابت، شناسه‌های متوالی از S01، پر بودن مضمون/نوع پوشش/توضیح تدوین، ترتیب anchorها، نبود گفتار تخصیص‌نیافته و تطبیق ارقام فارسی/عربی/لاتین را بررسی می‌کند. با ارائه `--run-dir`، وجود فایل‌های canonical متن Stage 1، اسکریپت Stage 4 و نریشن Stage 5 و resolve شدن لفظی anchorهای هر سه ledger در artifact مربوط نیز بررسی می‌شود. اگر `--run-dir` ارائه نشود، اعتبارسنجی ledgerهای داخلی انجام نمی‌شود و این حالت صریحاً با پیام `SKIP` گزارش می‌شود. موفقیت این کنترل‌های ساختاری **اثبات تطبیق معنایی تصویر با گفتار، وفاداری واقعی ادعاها به منبع یا هم‌ارزی معنایی Stage 4/5 نیست**؛ این موارد به ممیزی جداگانه نیاز دارند.
 
 ## ساختار
 
 - skills/book-content-pipeline/SKILL.md: ارکستراتور مرکزی
 - skills/book-content-pipeline/prompts/: هفت پرامپت اجرایی canonical و self-contained
 - prompts/: pointerهای سازگار برای مسیریابی به نسخه‌های canonical
-- scripts/validate_artifacts.py: اعتبارسنج ساختاری سه خروجی و anchorهای پوشش
+- scripts/validate_artifacts.py: اعتبارسنج ساختاری سه خروجی، نگاشت یکتای anchorها و سه ledger داخلی Stage 4/6
 - tests/: آزمون‌های واحد Validator و کنترل سازگاری قراردادهای بین پرامپت‌ها
 - scripts/validate_artifacts.py: جدول پوشش را با schema دقیقاً شش‌ستونی می‌سنجد
 - evals/README.md: ارزیابی رفتاری دستی با مثال‌های مصنوعی و بدون متن دارای حق نشر
