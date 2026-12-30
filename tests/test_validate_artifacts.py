@@ -420,6 +420,20 @@ class ValidateArtifactsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source_anchor does not resolve"):
             validate_internal_ledgers(self.run_dir)
 
+    def test_source_fidelity_script_anchor_must_exist_in_stage4_artifact(self):
+        documents = self._valid_internal_ledgers()
+        documents["source"]["claims"][0]["script_anchor"] = "Invented script phrase."
+        self.write_internal_ledgers(source=documents["source"])
+        with self.assertRaisesRegex(ValueError, "script_anchor does not resolve"):
+            validate_internal_ledgers(self.run_dir)
+
+    def test_anchor_empty_after_normalization_fails_cleanly(self):
+        documents = self._valid_internal_ledgers()
+        documents["source"]["claims"][0]["script_anchor"] = "[مکث]"
+        self.write_internal_ledgers(source=documents["source"])
+        with self.assertRaisesRegex(ValueError, "empty or non-verbal after normalization"):
+            validate_internal_ledgers(self.run_dir)
+
     def test_coverage_source_anchor_must_exist_in_stage1_artifact(self):
         documents = self._valid_internal_ledgers()
         documents["coverage"]["must_keep"][0]["source_anchor"] = "Invented parent evidence."
