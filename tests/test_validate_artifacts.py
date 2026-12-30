@@ -273,7 +273,7 @@ class ValidateArtifactsTests(unittest.TestCase):
     def test_unrelated_markdown_table_after_coverage_table_is_ignored(self):
         path = self.root / "02-editing-package.md"
         content = path.read_text(encoding="utf-8")
-        content += "\\n\\n| Other | Data |\\n|---|---|\\n| note | value |\\n"
+        content += "\n\n| Other | Data |\n|---|---|\n| note | value |\n"
         path.write_text(content, encoding="utf-8")
         validate(self.root)
 
